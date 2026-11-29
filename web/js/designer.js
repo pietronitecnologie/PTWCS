@@ -11,7 +11,8 @@ import { showMenu, installDefaultMenu } from './ctxmenu.js';
 import { helpBtn, openHelp } from './markdown.js';
 import { initAuth, mountUserChip } from './auth.js';
 import { mountThemeButton, themeMenuItem } from './theme.js';
-import { KINDS, physOverlay } from './physics.js';
+import { KINDS, physOverlay, axis, viewScale } from './physics.js';
+import { isLinear, placeAxis, nearest, snapMove, drawnLength, pxForLength } from './snap.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
@@ -51,6 +52,7 @@ stage.appendChild(overlay);
 
 // ================================================================ utilità
 const snap = (v) => (S.snap ? Math.round(v / S.grid) * S.grid : Math.round(v));
+const r05 = (v) => Math.round(v * 2) / 2;
 const comp = (id) => S.view?.components.find((c) => c.id === id);
 const selected = () => S.sel.map(comp).filter(Boolean);
 const uid = (type) => {
@@ -88,6 +90,24 @@ function mutate(fn, { props = true } = {}) {
   renderer.update(true);
   drawOverlay();
   if (props) renderProps();
+}
+
+// ---------------------------------------------------------------- componenti lineari: aggancio e lunghezza in scala
+const scaleMm = () => viewScale(S.view, P.data?.physics?.scale_mm || 10);
+const linear = (c) => isLinear(c, renderer.symbols);
+const fmtM = (m) => `${(Math.round(m * 100) / 100).toLocaleString('it-IT')} m`;
+/** Ridimensiona lungo l'asse tenendo fermo l'inizio. */
+function setLength(c, m) {
+  const a = axis(c);
+  placeAxis(c, a.x0, a.y0, Math.max(4, pxForLength(m, scaleMm())));
+}
+/** Componenti con lunghezza fisica impostata diversa dal disegno. */
+const lengthMismatch = (list) => list.filter((c) => linear(c) && +c.physics?.length_m > 0 && Math.abs(pxForLength(+c.physics.length_m, scaleMm()) - c.w) > 0.75);
+function fitLengths(list) {
+  const todo = lengthMismatch(list);
+  if (!todo.length) return toast('Nessun nastro con una lunghezza diversa dal disegno', 'info');
+  mutate(() => todo.forEach((c) => setLength(c, +c.physics.length_m)));
+  toast(`${todo.length} componenti ridimensionati alla lunghezza impostata (scala ${scaleMm()} mm/px)`, 'ok');
 }
 
 function toView(e) {
@@ -252,6 +272,15 @@ function drawOverlay() {
     g.innerHTML = h;
     overlay.appendChild(g);
   }
+  if (S.snapHint) {
+    const k = S.snapHint, r = 7 / S.zoom;
+    overlay.insertAdjacentHTML('beforeend', `<g class="snap-hint"><circle cx="${k.x}" cy="${k.y}" r="${r}"/><circle cx="${k.x}" cy="${k.y}" r="${r / 3}"/>
+      <text x="${k.x + r * 1.6}" y="${k.y - r}" font-size="${12 / S.zoom}">${k.kind === 'end' ? '⊷' : '⊥'} ${esc(k.to)}</text></g>`);
+  }
+  if (S.lenHint) {
+    const a = axis(S.lenHint.c);
+    overlay.insertAdjacentHTML('beforeend', `<text class="len-hint" x="${a.cx}" y="${a.cy - a.h / 2 - 8 / S.zoom}" text-anchor="middle" font-size="${13 / S.zoom}">${esc(S.lenHint.text)}</text>`);
+  }
 }
 
 let drag = null;
@@ -294,6 +323,40 @@ window.addEventListener('mousemove', (e) => {
   if (drag.mode === 'move') {
     if (Math.abs(dx) + Math.abs(dy) > 1) drag.moved = true;
     for (const o of drag.orig) { o.c.x = snap(o.x + dx); o.c.y = snap(o.y + dy); }
+    S.snapHint = null;
+    if (S.snap && !e.altKey) {
+      const moving = drag.orig.map((o) => o.c).filter(linear);
+      if (moving.length) {
+        const ids = new Set(drag.orig.map((o) => o.c.id));
+        const others = S.view.components.filter((c) => !ids.has(c.id) && linear(c));
+        const m = snapMove(moving, others, 12 / S.zoom);
+        if (m) {
+          for (const o of drag.orig) { o.c.x = r05(o.c.x + m.dx); o.c.y = r05(o.c.y + m.dy); }
+          S.snapHint = { x: m.t.x, y: m.t.y, kind: m.t.kind, to: m.t.c.name || m.t.c.id };
+        }
+      }
+    }
+    renderer.update(); drawOverlay();
+  } else if (drag.mode === 'resize' && (drag.h === 'e' || drag.h === 'w') && linear(drag.c)) {
+    // nastri e tubi: si allunga lungo l'asse (anche ruotati), l'estremità mobile si aggancia
+    const { c, orig: o, h } = drag;
+    const a = axis(o);
+    const d = dx * a.ux + dy * a.uy;
+    let w = Math.max(4, h === 'e' ? o.w + d : o.w - d);
+    if (S.snap) w = Math.max(4, snap(w));
+    const fixed = h === 'e' ? { x: a.x0, y: a.y0 } : { x: a.x1, y: a.y1 };
+    const sgn = h === 'e' ? 1 : -1;
+    S.snapHint = null;
+    if (S.snap && !e.altKey) {
+      const free = { x: fixed.x + sgn * a.ux * w, y: fixed.y + sgn * a.uy * w };
+      const t = nearest(free, S.view.components.filter((x) => x.id !== c.id && linear(x)), 12 / S.zoom);
+      if (t) {
+        const ww = ((t.x - fixed.x) * a.ux + (t.y - fixed.y) * a.uy) * sgn;
+        if (ww > 4) { w = ww; S.snapHint = { x: t.x, y: t.y, kind: t.kind, to: t.c.name || t.c.id }; }
+      }
+    }
+    if (h === 'e') placeAxis(c, fixed.x, fixed.y, w); else placeAxis(c, fixed.x - a.ux * w, fixed.y - a.uy * w, w);
+    S.lenHint = { c, text: fmtM(drawnLength(c, scaleMm())) };
     renderer.update(); drawOverlay();
   } else if (drag.mode === 'resize') {
     const { c, orig: o, h } = drag;
@@ -314,6 +377,9 @@ window.addEventListener('mousemove', (e) => {
 
 window.addEventListener('mouseup', () => {
   if (!drag) return;
+  const hinted = S.snapHint || S.lenHint;
+  S.snapHint = null; S.lenHint = null;
+  if (hinted) drawOverlay();
   if (drag.mode === 'move' && !drag.moved) S.undo.pop();
   else if (drag.mode !== 'rubber') { markDirty(); renderProps(); }
   if (drag.mode === 'rubber') {
@@ -524,6 +590,7 @@ function renderProps() {
     <div class="prow" style="grid-template-columns:100px 1fr"><label>Nome</label><input data-name value="${esc(c.name || '')}"></div>
     <div class="xy">${['x', 'y', 'w', 'h'].map((k) => `<label>${k.toUpperCase()}<input type="number" data-geo="${k}" value="${Math.round(c[k])}"></label>`).join('')}</div>
     <div class="prow" style="grid-template-columns:100px 1fr;margin-top:5px"><label>Rotazione°</label><input type="number" data-geo="rotation" value="${c.rotation || 0}"></div>
+    ${linear(c) ? lengthRow(c) : ''}
     ${physSection(c)}
     ${customSection(c)}
     <h4>Proprietà ${helpBtn('designer#binding', 'Binding')}</h4>`;
@@ -571,6 +638,16 @@ function autoLink() {
     }
   });
   toast(n ? `${n} collegamenti creati` : 'Nessun collegamento da creare (nastri già collegati o lontani)');
+}
+
+/** Lunghezza in scala di un componente lineare, con adattamento alla lunghezza fisica. */
+function lengthRow(c) {
+  const m = drawnLength(c, scaleMm());
+  const want = +c.physics?.length_m;
+  const off = want > 0 && lengthMismatch([c]).length;
+  return `<div class="prow" style="grid-template-columns:100px 1fr;margin-top:5px"><label title="Lunghezza del disegno alla scala della vista (${scaleMm()} mm/px). Cambiandola il componente si allunga tenendo fermo l'inizio.">Lunghezza (m)</label>
+    <div class="row"><input type="number" step="0.01" min="0.01" data-len value="${Math.round(m * 1000) / 1000}" style="width:90px">
+    ${off ? `<button class="small primary" data-fitlen title="Ridimensiona il disegno alla lunghezza della sezione Fisica">↔ Adatta a ${fmtM(want)}</button>` : want > 0 ? '<span class="chip ok" title="Il disegno corrisponde alla lunghezza fisica">✓ in scala</span>' : ''}</div></div>`;
 }
 
 /** Sezione "Fisica": tipo di componente fisico e sue proprietà (tag attuatori/sensori, dinamica). */
@@ -628,7 +705,7 @@ function wirePhys(c) {
     if (v === '__other') v = (prompt('Componente in un\'altra vista, come vista/id (es. hub_nord/IN1):', c.physics[k] || '') || '').trim();
     if (el.dataset.num !== undefined) v = v === '' ? undefined : +v;
     if (v === '' || v === undefined || v === false || Number.isNaN(v)) delete c.physics[k]; else c.physics[k] = v;
-  }, { props: el.tagName === 'SELECT' })));
+  }, { props: el.tagName === 'SELECT' || el.dataset.pf === 'length_m' })));
   const outs = () => (c.physics.outputs ||= []);
   sec.querySelector('[data-oadd]')?.addEventListener('click', () => mutate(() => outs().push({ value: String(outs().length + 1), next: '' })));
   sec.querySelectorAll('[data-po]').forEach((row) => {
@@ -716,6 +793,8 @@ function wireProps(c) {
   });
   props.querySelector('[data-name]').onchange = (e) => mutate(() => (c.name = e.target.value.trim() || c.id), { props: false });
   props.querySelectorAll('[data-geo]').forEach((el) => (el.onchange = () => mutate(() => (c[el.dataset.geo] = +el.value || 0), { props: false })));
+  props.querySelector('[data-len]')?.addEventListener('change', (e) => { const m = +e.target.value; if (m > 0) mutate(() => setLength(c, m)); });
+  props.querySelector('[data-fitlen]')?.addEventListener('click', () => mutate(() => setLength(c, +c.physics.length_m)));
   props.querySelectorAll('.prow[data-path]').forEach((row) => {
     const path = row.dataset.path, type = row.dataset.type;
     const inp = row.querySelector('[data-in]');
@@ -952,6 +1031,7 @@ function stageMenu(e) {
     { sep: true },
     one && one.type === 'symbol' && popupAct ? { label: `Apri faceplate ${popupAct.view}`, icon: '🪟', action: () => openView(popupAct.view) } : null,
     one && navAct ? { label: `Apri vista ${navAct.view}`, icon: '↪', action: () => openView(navAct.view) } : null,
+    lengthMismatch(sel).length ? { label: `Adatta alla lunghezza impostata (${lengthMismatch(sel).length})`, icon: '↔', action: () => fitLengths(sel) } : null,
     one ? { label: 'Rinomina…', icon: '✎', action: () => { const v = prompt('Nome del componente:', one.name || one.id); if (v) mutate(() => { one.name = v.trim(); }); } } : null,
     { sep: true },
     { label: 'Seleziona tutto', icon: '▦', key: 'Ctrl+A', action: selectAll },
@@ -970,6 +1050,7 @@ function stageMenu(e) {
     { label: 'Anteprima (click attivi)', icon: '▶', action: () => { $('#chkPreview').click(); } },
     { label: 'Layer fisico', icon: '⚛', checked: S.phys, action: () => { $('#chkPhys').click(); } },
     S.phys ? { label: 'Collega automaticamente i nastri', icon: '⛓', action: autoLink } : null,
+    { label: `Adatta i nastri alle lunghezze impostate${lengthMismatch(S.view.components).length ? ` (${lengthMismatch(S.view.components).length})` : ''}`, icon: '↔', disabled: !lengthMismatch(S.view.components).length, action: () => fitLengths(S.view.components) },
     { label: 'Adatta alla finestra', icon: '⤢', action: () => { fit(); drawOverlay(); } },
     { label: 'Zoom 100%', icon: '1:1', action: () => { S.zoom = 1; applyZoom(); drawOverlay(); } },
     { sep: true },

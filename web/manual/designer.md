@@ -62,8 +62,27 @@ Scheda **Componenti**: trascina sulla vista, o doppio click per aggiungere al ce
 - **Selezione**: click; Maiusc/Ctrl+click aggiunge alla selezione; trascinando su un'area vuota si seleziona con un rettangolo.
 - **Sposta**: trascina, oppure frecce (Maiusc = 10 px).
 - **Ridimensiona**: maniglie (Maiusc = proporzionale).
-- **Griglia**: aggancio a 10 px (casella *Griglia*). **Zoom**: −/+, ⤢ adatta, Ctrl+rotella.
+- **Griglia e aggancio**: aggancio a 10 px e tra componenti lineari (casella *Griglia e aggancio*). **Zoom**: −/+, ⤢ adatta, Ctrl+rotella.
 - **Anteprima**: i click eseguono le azioni come nel runtime.
+
+### Aggancio tra nastri, rulliere e tubi
+
+Sono *lineari* i nastri, le linee/tubi, i simboli di trasporto a lunghezza variabile (rulliere, catenarie, nastri della libreria) e i componenti con fisica *Nastro* o *Tubazione*. Il loro asse va dall'estremità sinistra a quella destra del componente, anche se ruotato.
+
+- **Spostando** un componente lineare (o un gruppo che ne contiene), quando una sua estremità arriva entro ~12 px da:
+  - l'**estremità** di un altro componente lineare, le due si uniscono (nastro dopo nastro, tubo dopo tubo);
+  - il **fianco** di un altro, l'estremità si appoggia sul bordo (immissioni, trasferimenti laterali, stacchi a 90°).
+- **Allungando** un nastro dalle maniglie di testa o di coda (◂ ▸), si allunga lungo il proprio asse, anche se ruotato; l'altra estremità resta ferma e quella mobile si aggancia allo stesso modo. Durante il trascinamento compare la lunghezza in metri.
+- Il punto di aggancio è evidenziato da un cerchio rosa con il nome del componente.
+- **Alt** premuto durante il trascinamento disattiva l'aggancio; togliendo la spunta *Griglia e aggancio* si disattivano griglia e aggancio.
+
+### Lunghezza in scala
+
+Per i componenti lineari, sotto la rotazione c'è **Lunghezza (m)**: la lunghezza del disegno alla scala della vista (*Scala mm/px* nelle proprietà della vista, altrimenti quella del progetto). Scrivendo un valore il componente si ridimensiona tenendo ferma l'estremità iniziale.
+
+Se nella sezione **⚛ Fisica** il nastro ha una **Lunghezza (m)** diversa dal disegno, accanto compare **↔ Adatta a … m**: un click ridimensiona il disegno a quella lunghezza (✓ *in scala* quando coincidono). Dal tasto destro:
+- su una selezione: **Adatta alla lunghezza impostata (n)**;
+- su un'area vuota: **Adatta i nastri alle lunghezze impostate**, per tutta la vista.
 
 ### Menu del tasto destro
 

@@ -402,3 +402,7 @@ g.phys-flow > line { stroke-dasharray: 10 8; animation: flow 0.6s linear infinit
 .chip.edition { white-space: nowrap; margin-left: 8px; font-size: 11px; border-color: #6366f1; color: #a5b4fc; }
 .wh-cranes { list-style: none; padding: 0; margin: 8px 0; font-size: 13px; }
 .wh-cranes li.ok { color: var(--ok, #16a34a); } .wh-cranes li.err { color: var(--alarm, #dc2626); }
+/* aggancio tra nastri/tubi e lunghezza in scala */
+.snap-hint circle { fill: none; stroke: #f472b6; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.snap-hint circle + circle { fill: #f472b6; }
+.snap-hint text, .len-hint { fill: #f472b6; font-weight: 700; paint-order: stroke; stroke: #0b1220; stroke-width: 3px; }
