@@ -93,3 +93,53 @@ fn tag_library_text_and_std_library() {
     assert_eq!(taglib::read_std(&dir).unwrap().len(), 2, "libreria invariata");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// PLC definiti nel progetto (Designer): aggiunta, sostituzione di quelli di plant.yaml,
+/// validazione, applicazione a caldo e salvataggio in project.yaml.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn drivers_defined_in_project() {
+    use wcs_scada::config::{DriverConfig, Protocol};
+    let dir = std::env::temp_dir().join(format!("wcs_drv_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("views")).unwrap();
+    // nessun driver in plant.yaml tranne uno "storico"
+    std::fs::write(dir.join("plant.yaml"), "plant: { name: P }\nserver: { database: t.db, web_root: . }\ndrivers: [ { name: OLD, protocol: sim, poll_ms: 50 } ]\n").unwrap();
+    std::fs::write(dir.join("project.yaml"), "drivers:\n- { name: INT, protocol: sim, poll_ms: 50 }\ntags:\n- { name: A, driver: INT, address: a, type: u16, writable: true }\n").unwrap();
+    let path = dir.join("plant.yaml");
+    let a = wcs_scada::app::start(Config::load_base(&path).unwrap(), Config::load(&path).unwrap()).await.unwrap();
+    assert_eq!(a.cfg().drivers.len(), 2);
+    assert_eq!(a.plant_drivers().len(), 1);
+
+    // nuovo PLC Modbus + override del driver di plant.yaml
+    let mut p = a.cfg().project.clone();
+    let mb: DriverConfig = serde_json::from_value(serde_json::json!({"name": "PLC1", "protocol": "modbus", "host": "127.0.0.1", "port": 1502, "poll_ms": 200})).unwrap();
+    p.drivers.push(mb);
+    p.drivers.push(serde_json::from_value(serde_json::json!({"name": "OLD", "protocol": "sim", "poll_ms": 500, "description": "sostituito"})).unwrap());
+    p.tags.push(serde_json::from_value(serde_json::json!({"name": "B", "driver": "PLC1", "address": "hr:3", "type": "u16"})).unwrap());
+    a.apply_project(p.clone()).unwrap();
+    let cfg = a.cfg();
+    assert_eq!(cfg.drivers.len(), 3, "OLD sostituito, non duplicato");
+    assert_eq!(cfg.drivers.iter().find(|d| d.name == "OLD").unwrap().poll_ms, 500);
+    assert!(matches!(cfg.drivers.iter().find(|d| d.name == "PLC1").unwrap().protocol, Protocol::Modbus));
+    let saved = std::fs::read_to_string(dir.join("project.yaml")).unwrap();
+    assert!(saved.contains("name: PLC1") && saved.contains("port: 1502"), "{saved}");
+    assert!(!saved.contains("rack:") && !saved.contains("endpoint:"), "solo i campi utili: {saved}");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(a.board.read().unwrap().contains_key("PLC1"), "driver avviato a caldo");
+
+    // validazione: IP mancante, nome con spazi, duplicato, tag su PLC inesistente
+    let mut bad = p.clone();
+    bad.drivers.push(serde_json::from_value(serde_json::json!({"name": "S7X", "protocol": "s7"})).unwrap());
+    assert!(format!("{:#}", a.apply_project(bad).unwrap_err()).contains("indirizzo IP"));
+    let mut bad = p.clone();
+    bad.drivers[1].name = "PLC 2".into();
+    assert!(a.apply_project(bad).is_err());
+    let mut bad = p.clone();
+    bad.drivers.push(bad.drivers[1].clone());
+    assert!(format!("{:#}", a.apply_project(bad).unwrap_err()).contains("più volte"));
+    let mut bad = p.clone();
+    bad.drivers.retain(|d| d.name != "PLC1");
+    assert!(a.apply_project(bad).is_err(), "il tag B usa PLC1");
+    assert_eq!(a.cfg().drivers.len(), 3, "configurazione invariata");
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -55,7 +55,9 @@ Usi tipici: calcolo KPI, logiche di supporto, simulazioni demo (`sim_pallet`).
 
 ## Magazzini automatici
 
-Configura i magazzini a trasloelevatori gestiti dal [WCS](wcs.md). **+ Nuovo** ne crea uno, **Elimina** lo rimuove (le locazioni restano nel database).
+Configura i magazzini a trasloelevatori gestiti dal [WCS](wcs.md). **Elimina** rimuove il magazzino (le locazioni restano nel database).
+
+**+ Nuovo** apre una procedura guidata: nome, numero di corsie, posti UdC per traslo, geometria, area e il **PLC** su cui creare i trasli. Per ogni corsia viene creata l'istanza UDT del traslo (`<magazzino>_C<corsia>`) con il telegramma missioni, numerando i DB a partire dal **Primo DB**. I tipi `TrasloMissioni` (1 posto) e `TrasloDoppiaUdC` (2 posti) sono importati dalla libreria standard se il progetto non li ha.
 
 ### Geometria e generali
 
@@ -90,6 +92,12 @@ Sequenza del telegramma:
 3. a fine missione il PLC scrive `Done = id missione` e abbassa `Busy`.
 
 Una corsia con `Fault` alto oppure `Auto` basso non riceve missioni.
+
+Sotto la tabella, per ogni corsia, c'è lo stato del traslo: ✓ se l'istanza esiste e ha tutto il telegramma, altrimenti ✕ con il motivo (istanza inesistente, membri mancanti). **⚙ Crea i trasli mancanti** crea o corregge le istanze delle corsie in ✕.
+
+I tipi traslo della libreria hanno indirizzi S7 (`DB{DB}.DBX…`): si creano su PLC **S7** o sul driver **interno** (sim). Per Modbus, OPC UA o EtherNet/IP duplica il tipo in *Tag e UDT*, adatta gli indirizzi e crea le istanze a mano.
+
+> Errore *«manca il tag C1.Type (telegramma missioni del traslo)»* al salvataggio: il traslo della corsia non esiste o non è di un tipo con il telegramma missioni. Usa **⚙ Crea i trasli mancanti**.
 
 ### Strategia di stoccaggio
 
@@ -203,17 +211,34 @@ Il server verifica sempre permessi, ruoli dei tag e ruoli di comando delle viste
 
 ## Driver PLC
 
-Elenco in sola lettura dei driver definiti in `plant.yaml`, con stato live: connessione, ciclo, letture, scritture, errori.
+I PLC (driver) si definiscono qui e sono salvati nel progetto (`project.yaml`); si applicano con **Salva progetto**, riavviando solo il driver modificato.
 
-Esempio di driver in `plant.yaml`:
+La tabella mostra per ogni PLC: protocollo, connessione, periodo di lettura, area, quanti tag e istanze UDT lo usano, origine e **stato** in tempo reale (connesso / disconnesso con l'errore nel tooltip; passando sopra: ciclo, letture e scritture).
 
-```yaml
-drivers:
-  - name: PLC_LINEA
-    protocol: s7          # s7 | modbus | opcua | eip | sim
-    host: 192.168.0.10
-    rack: 0
-    slot: 1
-    poll_ms: 200
-    area: Linea
-```
+| Pulsante | Azione |
+|---|---|
+| **+ Nuovo PLC** | aggiunge un PLC |
+| **✎** | modifica; rinominando un PLC si aggiornano i tag e le istanze UDT che lo usano |
+| **⧉** | duplica (es. una seconda linea uguale) |
+| **🔌** | prova di connessione con la configurazione mostrata, anche prima di salvare |
+| **✕** | elimina (solo se nessun tag o istanza lo usa) |
+
+Campi del PLC:
+
+| Campo | Protocolli | Significato |
+|---|---|---|
+| **Nome** | tutti | identificativo usato dai tag (`driver`), senza spazi |
+| **Descrizione** | tutti | testo libero |
+| **Protocollo** | | **Siemens S7**, **Modbus TCP**, **OPC UA**, **EtherNet/IP** (Logix), **Interno / simulato** |
+| **Indirizzo IP**, **Porta** | S7 (102), Modbus (502), EIP (44818) | porta vuota = quella standard |
+| **Rack**, **Slot** | S7 | S7-1200/1500: rack 0, slot 1 (PUT/GET abilitato, DB non ottimizzati); S7-300/400: slot 2 |
+| **Unit ID** | Modbus | indirizzo dello slave |
+| **Slot** | EIP | slot della CPU Logix |
+| **Endpoint** | OPC UA | `opc.tcp://host:4840` |
+| **Periodo di lettura (ms)** | tutti | per i tag senza scan class |
+| **Timeout (ms)** | con connessione | attesa massima di una risposta |
+| **Area** | tutti | dove finisce l'allarme di comunicazione `COMM.<nome>` |
+
+OPC UA ed EtherNet/IP richiedono il runtime compilato con `--features opcua` / `--features eip`: la prova di connessione lo segnala.
+
+**PLC in `plant.yaml`.** La sezione `drivers:` del file di impianto è ancora letta (impianti configurati a mano): quei PLC compaiono con origine *plant.yaml*. Modificandone uno dal Designer se ne crea una copia nel progetto che lo sostituisce (origine *progetto ⟵ plant.yaml*); **↺** la elimina e torna alla definizione del file.

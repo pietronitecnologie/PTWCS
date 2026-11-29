@@ -250,7 +250,7 @@ Runtime → **WCS** (`#/wcs/<magazzino>`), configurazione nel Designer → Proge
                                     PLC                        WMS (REST)
 ```
 
-Il **file di impianto** `config/plant.yaml` contiene server, scripting e driver, e si scrive a mano.
+Il **file di impianto** `config/plant.yaml` contiene server, scripting ed edizione, e si scrive a mano. I **PLC** (driver S7, Modbus, OPC UA, EtherNet/IP, interni) si definiscono dal Designer (*Progetto → Driver PLC*, con prova di connessione) e stanno in `project.yaml`; una sezione `drivers:` in `plant.yaml` è ancora letta e un PLC del progetto con lo stesso nome la sostituisce.
 
 Il **progetto** `config/project.yaml` contiene aree, scan class, UDT, tag, punti di decisione, classi, WMS e timer, ed è gestito dal Designer. I salvataggi sono validati per intero: indirizzi, riferimenti, ruoli del telegramma. Prima di sovrascrivere il progetto viene fatto un backup.
 
@@ -673,4 +673,4 @@ EIP_TEST_HOST=127.0.0.1 cargo test --features eip --test eip_integration
   - mancano la marcia indietro dei nastri e la vista 3D;
   - nella demo MP1 l'occupazione delle celle la tiene il WCS (la fisica non la traccia);
   - il ponte PLCSIM Advanced (C#) è scritto sull'API pubblica ma non è stato compilato nell'ambiente di sviluppo (serve Windows con PLCSIM).
-- **Driver** e **ridondanza**: i driver si configurano ancora solo in `plant.yaml`; non c'è un'istanza attivo/standby.
+- **Ridondanza**: non c'è un'istanza attivo/standby.

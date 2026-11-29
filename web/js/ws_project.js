@@ -1,6 +1,6 @@
 // Workspace "Progetto": aree (gerarchia), scan class, script a timer, driver.
 import { api, esc } from './core.js';
-import { P, markDirty, areaNames } from './project.js';
+import { P, markDirty, areaNames, driverNames, allDrivers } from './project.js';
 import { tableEditor, modal } from './forms.js';
 import { can, AUTH } from './auth.js';
 import { toast, fmtTs } from './core.js';
@@ -14,7 +14,7 @@ export function mount(root, { live }) {
   function drawSide() {
     side.innerHTML = `<div class="subtabs" style="flex-direction:column">${[['areas', '🗺 Aree'], ['scan', '⏱ Scan class'], ['timers', '⏲ Script a timer'], ['wh', '🏬 Magazzini'], ['security', '🔐 Sicurezza'], ['drivers', '🔌 Driver PLC']].filter(([k]) => k !== 'wh' || window.PTWCS_MODULES?.wcs !== false)
       .map(([k, l]) => `<button data-st="${k}" class="${tab === k ? 'on' : ''}" style="text-align:left">${l}</button>`).join('')}</div>
-      <p class="hint">Le modifiche sono applicate a caldo con <b>Salva progetto</b>. I driver sono definiti nel file di impianto (<code>plant.yaml</code>).</p>`;
+      <p class="hint">Le modifiche sono applicate a caldo con <b>Salva progetto</b>. I PLC si definiscono in <b>Driver PLC</b>.</p>`;
     side.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { tab = b.dataset.st; drawSide(); draw(); }));
   }
 
@@ -51,23 +51,207 @@ export function mount(root, { live }) {
     } else if (tab === 'security') {
       drawSecurity();
     } else {
-      main.innerHTML = `<div class="sec"><h3>Driver PLC ${helpBtn('designer-progetto#driver-plc')}</h3><p class="hint">Definiti in <code>plant.yaml</code> (sola lettura qui). Stato aggiornato in tempo reale.</p><div id="drv"></div></div>`;
-      const drawDrv = () => {
-        const st = Object.fromEntries((live.status?.drivers || []).map((d) => [d.name, d]));
-        const el = main.querySelector('#drv');
-        if (!el) return;
-        el.innerHTML = `<table><thead><tr><th>Nome</th><th>Protocollo</th><th>Area</th><th>Stato</th><th>Ciclo</th><th>Letture</th><th>Scritture</th><th>Errori</th></tr></thead><tbody>
-          ${P.drivers.map((d) => { const s = st[d.name] || {}; return `<tr><td>${esc(d.name)}</td><td>${esc(d.protocol)}</td><td>${esc(d.area || '')}</td>
-            <td>${s.connected ? '<span class="chip ok">connesso</span>' : `<span class="chip err" title="${esc(s.last_error || '')}">disconnesso</span>`}</td>
-            <td>${s.cycle_ms?.toFixed?.(1) ?? '-'} ms</td><td>${s.reads ?? '-'}</td><td>${s.writes ?? '-'}</td><td>${s.errors ?? '-'}</td></tr>`; }).join('')}</tbody></table>`;
-      };
-      drawDrv();
-      live.on('status', () => { if (tab === 'drivers' && !root.hidden) drawDrv(); });
+      drawDrivers();
+      if (!drawDrivers.hooked) { drawDrivers.hooked = true; live.on('status', () => { if (tab === 'drivers' && !root.hidden) drawDrvStatus(); }); }
     }
+  }
+
+  // ------------------------------------------------------------ PLC (driver)
+  const PROTOS = {
+    s7: { label: 'Siemens S7 (ISO-on-TCP)', port: 102, fields: ['host', 'port', 'rack', 'slot'], hint: 'S7-1200/1500: rack 0, slot 1 (accesso PUT/GET abilitato, DB non ottimizzati) · S7-300/400: slot 2' },
+    modbus: { label: 'Modbus TCP', port: 502, fields: ['host', 'port', 'unit_id'], hint: 'Indirizzi dei tag: coil:N, di:N, hr:N, ir:N' },
+    opcua: { label: 'OPC UA', fields: ['endpoint'], hint: 'Es. opc.tcp://192.168.0.20:4840 · richiede il runtime compilato con --features opcua' },
+    eip: { label: 'EtherNet/IP (Logix)', port: 44818, fields: ['host', 'port', 'slot'], hint: 'ControlLogix/CompactLogix: slot della CPU · richiede --features eip' },
+    sim: { label: 'Interno / simulato', fields: [], hint: 'Variabili in memoria (setpoint, modalità, simulazione): nessuna connessione' },
+  };
+  const FIELD = { host: ['Indirizzo IP', 'text', '192.168.0.10'], port: ['Porta', 'number', ''], rack: ['Rack', 'number', 0], slot: ['Slot', 'number', 1], unit_id: ['Unit ID', 'number', 1], endpoint: ['Endpoint', 'text', 'opc.tcp://…:4840'] };
+  const conn = (d) => (d.protocol === 'opcua' ? d.endpoint : d.protocol === 'sim' ? '—' : `${d.host || '?'}${d.port ? `:${d.port}` : ''}${d.protocol === 's7' ? ` · R${d.rack ?? 0}/S${d.slot ?? 1}` : d.protocol === 'modbus' ? ` · unit ${d.unit_id ?? 1}` : ''}`);
+  const usage = (n) => ({ tags: P.data.tags.filter((t) => t.driver === n).length, inst: (P.data.udt_instances || []).filter((i) => i.driver === n).length });
+
+  function drawDrivers() {
+    const list = allDrivers();
+    main.innerHTML = `<div class="sec"><h3>Driver PLC ${helpBtn('designer-progetto#driver-plc')}<span class="grow"></span><button class="small primary" id="drvNew">+ Nuovo PLC</button></h3>
+      <p class="hint">Connessioni ai PLC e variabili interne. Si applicano con <b>Salva progetto</b>: si riavvia solo il driver modificato. I PLC indicati «plant.yaml» vengono dal file di impianto: modificandoli qui se ne crea una versione di progetto che li sostituisce.</p>
+      <table class="drv-list"><thead><tr><th>Nome</th><th>Protocollo</th><th>Connessione</th><th>Lettura</th><th>Area</th><th>Tag</th><th>Origine</th><th>Stato</th><th></th></tr></thead><tbody>
+      ${list.map((d) => { const u = usage(d.name); return `<tr data-d="${esc(d.name)}"><td><b>${esc(d.name)}</b>${d.description ? `<div class="muted">${esc(d.description)}</div>` : ''}</td><td>${esc(PROTOS[d.protocol]?.label || d.protocol)}</td>
+        <td class="mono">${esc(conn(d))}</td><td>${d.poll_ms ?? 100} ms</td><td>${esc(d.area || '')}</td><td>${u.tags}${u.inst ? ` + ${u.inst} istanze` : ''}</td>
+        <td>${d.source === 'plant' ? '<span class="chip">plant.yaml</span>' : d.source === 'override' ? '<span class="chip warn" title="Sostituisce la definizione di plant.yaml">progetto ⟵ plant.yaml</span>' : '<span class="chip ok">progetto</span>'}</td>
+        <td data-st="${esc(d.name)}"></td>
+        <td class="nowrap"><button class="small" data-ed title="Modifica">✎</button><button class="small" data-dup title="Duplica">⧉</button><button class="small" data-test title="Prova connessione">🔌</button>${d.source === 'plant' ? '' : `<button class="small danger" data-del title="${d.source === 'override' ? 'Torna alla definizione di plant.yaml' : 'Elimina'}">${d.source === 'override' ? '↺' : '✕'}</button>`}</td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Nessun PLC: aggiungine uno con «+ Nuovo PLC».</td></tr>'}</tbody></table></div>`;
+    main.querySelector('#drvNew').onclick = () => driverDialog(null);
+    main.querySelectorAll('[data-d]').forEach((tr) => {
+      const d = list.find((x) => x.name === tr.dataset.d);
+      tr.querySelector('[data-ed]').onclick = () => driverDialog(d);
+      tr.querySelector('[data-dup]').onclick = () => { const c = { ...d, name: uniqueName(`${d.name}_2`) }; delete c.source; driverDialog(c, true); };
+      tr.querySelector('[data-test]').onclick = async (e) => { e.target.disabled = true; await testDriver(d); e.target.disabled = false; };
+      tr.querySelector('[data-del]')?.addEventListener('click', () => {
+        const u = usage(d.name);
+        if (d.source === 'project' && u.tags + u.inst) return toast(`${d.name} è usato da ${u.tags} tag e ${u.inst} istanze UDT: spostali su un altro PLC prima di eliminarlo`, 'error');
+        if (!confirm(d.source === 'override' ? `Tornare alla definizione di ${d.name} in plant.yaml?` : `Eliminare il PLC ${d.name}?`)) return;
+        P.data.drivers = P.data.drivers.filter((x) => x.name !== d.name);
+        markDirty(); drawDrivers();
+      });
+    });
+    drawDrvStatus();
+  }
+  function drawDrvStatus() {
+    const st = Object.fromEntries((live.status?.drivers || []).map((d) => [d.name, d]));
+    main.querySelectorAll('[data-st]').forEach((td) => {
+      const s = st[td.dataset.st];
+      td.innerHTML = !s ? '<span class="chip" title="Non ancora attivo: salva il progetto">non attivo</span>' : s.connected
+        ? `<span class="chip ok" title="ciclo ${s.cycle_ms?.toFixed?.(1)} ms · ${s.reads} letture · ${s.writes} scritture">connesso</span>`
+        : `<span class="chip err" title="${esc(s.last_error || '')}">disconnesso</span>`;
+    });
+  }
+  const uniqueName = (n) => { let x = n, k = 2; while (driverNames().includes(x)) x = n.replace(/_\d+$/, '') + `_${k++}`; return x; };
+  async function testDriver(d) {
+    const c = { ...d }; delete c.source;
+    toast(`Prova di connessione a ${d.name}…`, 'info');
+    try {
+      const r = await api.post('/api/drivers/test', c);
+      toast(r.ok ? `${d.name}: ${r.message}` : `${d.name}: ${r.error}`, r.ok ? 'ok' : 'error');
+      return r;
+    } catch (e) { toast(e.message, 'error'); return null; }
+  }
+  /** Finestra di modifica di un PLC (d = null: nuovo; copy = duplicato). */
+  function driverDialog(d, copy = false) {
+    const isNew = !d || copy;
+    const x = d ? { ...d } : { name: uniqueName('PLC1'), protocol: 's7', host: '', rack: 0, slot: 1, poll_ms: 100, timeout_ms: 2000 };
+    const fromPlant = d?.source === 'plant';
+    delete x.source;
+    const m = modal(isNew ? 'Nuovo PLC' : `PLC ${d.name}`, `${fromPlant ? '<p class="hint">Definito in <code>plant.yaml</code>: salvando se ne crea una versione nel progetto che lo sostituisce.</p>' : ''}
+      <div class="formgrid" id="dvF"></div><div id="dvTest" class="hint"></div>`,
+    [['Annulla', '', null], ['🔌 Prova connessione', '', async () => { const r = await testDriver(read()); m.querySelector('#dvTest').innerHTML = r ? (r.ok ? `<span class="chip ok">✓ ${esc(r.message)}</span>` : `<span class="chip err">✕ ${esc(r.error)}</span>`) : ''; return false; }],
+      ['OK', 'primary', () => {
+        const v = read();
+        if (!/^[A-Za-z_][\w.-]*$/.test(v.name)) { toast('Nome non valido: lettere, numeri, _ . - senza spazi', 'error'); return false; }
+        if ((isNew || v.name !== d.name) && driverNames().includes(v.name) && !(fromPlant && v.name === d.name)) { toast(`Esiste già un PLC ${v.name}`, 'error'); return false; }
+        if (['s7', 'modbus', 'eip'].includes(v.protocol) && !v.host) { toast('Indirizzo IP mancante', 'error'); return false; }
+        if (v.protocol === 'opcua' && !v.endpoint) { toast('Endpoint mancante', 'error'); return false; }
+        P.data.drivers ||= [];
+        if (!isNew && !fromPlant && v.name !== d.name) {
+          // rinomina: aggiorna tag e istanze che lo usano
+          for (const t of P.data.tags) if (t.driver === d.name) t.driver = v.name;
+          for (const i of P.data.udt_instances || []) if (i.driver === d.name) i.driver = v.name;
+        }
+        const i = P.data.drivers.findIndex((y) => y.name === (isNew ? v.name : d.name));
+        if (i >= 0) P.data.drivers[i] = v; else P.data.drivers.push(v);
+        markDirty(); drawDrivers();
+        toast(`PLC ${v.name} ${isNew ? 'aggiunto' : 'modificato'}: ricorda Salva progetto`, 'ok');
+      }]], { wide: true });
+    const fill = () => {
+      const p = PROTOS[x.protocol] || PROTOS.sim;
+      m.querySelector('#dvF').innerHTML = `<label>Nome</label><input data-f="name" value="${esc(x.name)}" ${fromPlant ? 'readonly' : ''}>
+        <label>Descrizione</label><input data-f="description" value="${esc(x.description || '')}">
+        <label>Protocollo</label><select data-f="protocol">${Object.entries(PROTOS).map(([k, v]) => `<option value="${k}" ${k === x.protocol ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>
+        <span></span><span class="hint" style="margin:0">${esc(p.hint)}</span>
+        ${p.fields.map((f) => { const [l, t, ph] = FIELD[f]; return `<label>${l}</label><input data-f="${f}" type="${t}" value="${esc(x[f] ?? '')}" placeholder="${esc(f === 'port' ? p.port ?? '' : ph)}" style="max-width:${t === 'number' ? 120 : 320}px">`; }).join('')}
+        <label>Periodo di lettura (ms)</label><input data-f="poll_ms" type="number" value="${x.poll_ms ?? 100}" style="max-width:120px">
+        ${x.protocol === 'sim' ? '' : `<label>Timeout (ms)</label><input data-f="timeout_ms" type="number" value="${x.timeout_ms ?? 2000}" style="max-width:120px">`}
+        <label>Area</label><select data-f="area"><option value=""></option>${areaNames().map((a) => `<option ${a === x.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+        <span></span><span class="hint" style="margin:0">L'allarme di comunicazione COMM.${esc(x.name)} finisce in quest'area.</span>`;
+      m.querySelector('[data-f="protocol"]').onchange = (e) => { Object.assign(x, read()); x.protocol = e.target.value; fill(); };
+    };
+    const read = () => {
+      const o = { ...x };
+      m.querySelectorAll('[data-f]').forEach((el) => {
+        const k = el.dataset.f;
+        if (el.type === 'number') { if (el.value === '') delete o[k]; else o[k] = +el.value; } else o[k] = el.value.trim();
+      });
+      for (const k of ['description', 'area', 'host', 'endpoint']) if (!o[k]) delete o[k];
+      const keep = new Set(['name', 'description', 'protocol', 'poll_ms', 'timeout_ms', 'area', ...(PROTOS[o.protocol]?.fields || [])]);
+      for (const k of Object.keys(o)) if (!keep.has(k)) delete o[k];
+      if (o.protocol === 'sim') delete o.timeout_ms;
+      return o;
+    };
+    fill();
   }
 
   // ------------------------------------------------------------ magazzini automatici
   let whSel = 0;
+  // telegramma missioni richiesto dal dispatcher per ogni traslo
+  const TEL = ['Mission', 'Type', 'SrcSide', 'SrcCol', 'SrcLvl', 'DstSide', 'DstCol', 'DstLvl', 'DstOut', 'Done'];
+  const craneNeed = (slots) => [...TEL, 'Start', 'Busy', 'Fault', ...(slots === 2 ? TEL.map((m) => `${m}2`) : [])];
+  const craneType = (slots) => (slots === 2 ? 'TrasloDoppiaUdC' : 'TrasloMissioni');
+  function craneStatus(a) {
+    if (!a.crane) return { ok: false, msg: 'nessun traslo assegnato' };
+    const inst = (P.data.udt_instances || []).find((i) => i.name === a.crane);
+    if (!inst) return { ok: false, msg: `istanza UDT ${a.crane} inesistente` };
+    const t = P.data.udt_types.find((x) => x.name === inst.type);
+    const miss = craneNeed(+a.slots || 1).filter((m) => !t?.members.some((x) => x.name === m));
+    return miss.length ? { ok: false, inst, msg: `${a.crane} (tipo ${inst.type}) non ha il telegramma missioni: mancano ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` } : { ok: true, inst, msg: `${a.crane} · ${inst.type} su ${inst.driver}` };
+  }
+  /** Porta nel progetto i tipi traslo della libreria standard, se mancano. */
+  async function ensureCraneTypes(slotsList) {
+    const need = [...new Set(slotsList.map(craneType))].filter((n) => !P.data.udt_types.some((t) => t.name === n));
+    if (!need.length) return true;
+    const lib = (await api.get('/api/library')).udts || [];
+    for (const n of need) {
+      const t = lib.find((x) => x.name === n);
+      if (!t) { toast(`Tipo ${n} assente nella libreria standard: crealo in Tag e UDT`, 'error'); return false; }
+      P.data.udt_types.push(structuredClone(t));
+    }
+    return true;
+  }
+  const nextDb = () => Math.max(300, ...(P.data.udt_instances || []).filter((i) => /^Traslo/.test(i.type)).map((i) => +i.params?.DB || 0)) + 1;
+  /** Crea (o corregge) le istanze traslo delle corsie che non hanno un telegramma valido. */
+  async function createCranes(w, driver, db0) {
+    const todo = w.aisles.filter((a) => !craneStatus(a).ok);
+    if (!(await ensureCraneTypes(todo.map((a) => +a.slots || 1)))) return 0;
+    P.data.udt_instances ||= [];
+    let db = db0, n = 0;
+    for (const a of todo) {
+      const type = craneType(+a.slots || 1);
+      a.crane ||= `${w.name}_C${a.name}`;
+      const inst = P.data.udt_instances.find((i) => i.name === a.crane);
+      if (inst) { inst.type = type; inst.driver ||= driver; }
+      else P.data.udt_instances.push({ name: a.crane, type, driver, ...(w.area ? { area: w.area } : {}), params: { DB: db++, Base: 0 }, description: `Traslo corsia ${a.name} del magazzino ${w.name}` });
+      n++;
+    }
+    markDirty();
+    return n;
+  }
+  // i tipi traslo della libreria usano indirizzi S7 (DB…): validi su PLC S7 e sui driver interni
+  const craneDrivers = () => allDrivers().filter((d) => d.protocol === 's7' || d.protocol === 'sim').map((d) => d.name);
+  const CRANE_HINT = 'I tipi TrasloMissioni/TrasloDoppiaUdC hanno indirizzi S7 (DB…): si creano su PLC S7 o interni. Per Modbus, OPC UA o EtherNet/IP duplica il tipo in Tag e UDT, adatta gli indirizzi e crea le istanze a mano.';
+  function cranesDialog(w, after) {
+    const drv = craneDrivers();
+    if (!drv.length) return toast(`Nessun PLC S7 o interno: definiscine uno in Progetto → Driver PLC. ${CRANE_HINT}`, 'error');
+    modal('Crea i trasli mancanti', `<p class="hint">Per ogni corsia senza telegramma valido viene creata un'istanza UDT <b>TrasloMissioni</b> (o <b>TrasloDoppiaUdC</b> per 2 posti UdC), importando il tipo dalla libreria standard se serve.</p>
+      <div class="formgrid"><label>PLC</label><select id="cdDrv">${drv.map((d) => `<option>${esc(d)}</option>`).join('')}</select>
+      <label>Primo DB</label><input id="cdDb" type="number" value="${nextDb()}" style="width:100px"><span class="hint">un DB per traslo, numerati di seguito</span></div><p class="hint">${esc(CRANE_HINT)}</p>`,
+    [['Annulla', '', null], ['⚙ Crea', 'primary', async (b) => {
+      const n = await createCranes(w, b.querySelector('#cdDrv').value, +b.querySelector('#cdDb').value || nextDb());
+      if (n) toast(`${n} trasli creati: ricorda Salva progetto`, 'ok');
+      after?.();
+    }]]);
+  }
+  function newWarehouseDialog(list) {
+    const drv = craneDrivers();
+    modal('Nuovo magazzino automatico', `<div class="formgrid">
+      <label>Nome</label><input id="nwName" value="MAG${list.length + 1}">
+      <label>Corsie (trasli)</label><input id="nwAisles" type="number" value="2" min="1" style="width:90px">
+      <label>Posti UdC per traslo</label><select id="nwSlots"><option value="1">1</option><option value="2">2 (doppia UdC)</option></select>
+      <label>Lati / colonne / livelli</label><div class="row"><input id="nwSides" type="number" value="2" style="width:70px"><input id="nwCols" type="number" value="20" style="width:70px"><input id="nwLvls" type="number" value="5" style="width:70px"></div>
+      <label>Area</label><select id="nwArea"><option value=""></option>${areaNames().map((a) => `<option>${esc(a)}</option>`).join('')}</select>
+      <label>Crea i trasli sul PLC</label><select id="nwDrv">${drv.map((d) => `<option>${esc(d)}</option>`).join('')}<option value="">(non creare: li assegno io)</option></select>
+      <label>Primo DB</label><input id="nwDb" type="number" value="${nextDb()}" style="width:100px"></div>
+      <p class="hint">Vengono create le corsie e, per ognuna, l'istanza UDT del traslo con il telegramma missioni (nome <code>&lt;magazzino&gt;_C&lt;corsia&gt;</code>). ${esc(CRANE_HINT)}</p>`,
+    [['Annulla', '', null], ['+ Crea', 'primary', async (b) => {
+      const v = (id) => b.querySelector(id).value;
+      const name = v('#nwName').trim();
+      if (!name || list.some((x) => x.name === name)) { toast('Nome vuoto o già usato', 'error'); return false; }
+      const slots = +v('#nwSlots');
+      const w = { name, aisles: Array.from({ length: Math.max(1, +v('#nwAisles') || 1) }, (_, i) => ({ name: String(i + 1), crane: '', slots, pair_wait_s: 4 })),
+        sides: +v('#nwSides') || 2, columns: +v('#nwCols') || 20, levels: +v('#nwLvls') || 5, inputs: [], outputs: ['OUT1'], strategy: {}, reorg: {}, ...(v('#nwArea') ? { area: v('#nwArea') } : {}) };
+      list.push(w);
+      whSel = list.length - 1;
+      if (v('#nwDrv')) await createCranes(w, v('#nwDrv'), +v('#nwDb') || nextDb());
+      markDirty(); drawWh();
+      toast(`Magazzino ${name} creato con ${w.aisles.length} trasli: ricorda Salva progetto`, 'ok');
+    }]]);
+  }
+
   function drawWh() {
     P.data.warehouses = P.data.warehouses || [];
     const list = P.data.warehouses;
@@ -78,12 +262,9 @@ export function mount(root, { live }) {
         <button class="small" id="whNew">+ Nuovo</button>${w ? '<button class="small danger" id="whDel">Elimina</button>' : ''}</h3>
         <p class="hint">Geometria, corsie/trasli, strategia di stoccaggio (ABC, distribuzione articoli, sagome) e riorganizzazione automatica. Gestione operativa nel runtime: <b>WCS</b>.</p>
         ${w ? '<div id="whForm"></div>' : '<p class="muted">Nessun magazzino.</p>'}</div>
-      ${w ? '<div class="sec"><h3>Corsie e trasloelevatori ' + helpBtn('designer-progetto#corsie-e-trasloelevatori') + '</h3><p class="hint">Il traslo è un\'istanza UDT con il telegramma missione (Mission, Type, Src/Dst, Start, Busy, Done, Fault; suffisso 2 per il secondo posto UdC).</p><div id="whAisles"></div></div><div id="whStrat"></div>' : ''}`;
+      ${w ? '<div class="sec"><h3>Corsie e trasloelevatori ' + helpBtn('designer-progetto#corsie-e-trasloelevatori') + '</h3><p class="hint">Il traslo è un\'istanza UDT con il telegramma missione (Mission, Type, Src/Dst, Start, Busy, Done, Fault; suffisso 2 per il secondo posto UdC): tipi <b>TrasloMissioni</b> e <b>TrasloDoppiaUdC</b> della libreria standard.</p><div id="whAisles"></div><div id="whCranes"></div></div><div id="whStrat"></div>' : ''}`;
     main.querySelector('#whSel').onchange = (e) => { whSel = +e.target.value; drawWh(); };
-    main.querySelector('#whNew').onclick = () => {
-      list.push({ name: `MAG${list.length + 1}`, aisles: [{ name: '1', crane: '', slots: 1, pair_wait_s: 4 }], sides: 2, columns: 20, levels: 5, inputs: [], outputs: ['OUT1'], strategy: {}, reorg: {} });
-      whSel = list.length - 1; markDirty(); drawWh();
-    };
+    main.querySelector('#whNew').onclick = () => newWarehouseDialog(list);
     if (!w) return;
     main.querySelector('#whDel').onclick = () => { if (confirm(`Eliminare il magazzino ${w.name}? Le locazioni salvate restano nel database.`)) { list.splice(whSel, 1); whSel = 0; markDirty(); drawWh(); } };
     w.strategy = w.strategy || {};
@@ -126,7 +307,17 @@ export function mount(root, { live }) {
       { key: 'crane', label: 'Traslo (istanza UDT)', width: 160, list: 'instNamesP', required: true },
       { key: 'slots', label: 'Posti UdC', type: 'select', options: [{ value: 1, label: '1' }, { value: 2, label: '2 (doppia)' }], empty: false },
       { key: 'pair_wait_s', label: 'Attesa compagna (s)', type: 'number', width: 90 },
-    ], { onChange: () => { w.aisles.forEach((a) => (a.slots = +a.slots || 1)); markDirty(); }, newRow: () => ({ name: String(w.aisles.length + 1), crane: '', slots: 1, pair_wait_s: 4 }) });
+    ], { onChange: () => { w.aisles.forEach((a) => (a.slots = +a.slots || 1)); markDirty(); drawCranes(); }, newRow: () => ({ name: String(w.aisles.length + 1), crane: '', slots: 1, pair_wait_s: 4 }) });
+    const drawCranes = () => {
+      const el = main.querySelector('#whCranes');
+      if (!el) return;
+      const st = w.aisles.map((a) => [a, craneStatus(a)]);
+      const bad = st.filter(([, x]) => !x.ok).length;
+      el.innerHTML = `<ul class="wh-cranes">${st.map(([a, x]) => `<li class="${x.ok ? 'ok' : 'err'}">${x.ok ? '✓' : '✕'} corsia <b>${esc(a.name)}</b>: ${esc(x.msg)}</li>`).join('')}</ul>
+        ${bad ? `<button class="small primary" id="whMkCranes">⚙ Crea i trasli mancanti (${bad})</button>` : ''}`;
+      el.querySelector('#whMkCranes')?.addEventListener('click', () => cranesDialog(w, drawWh));
+    };
+    drawCranes();
     if (!document.getElementById('instNamesP')) document.body.insertAdjacentHTML('beforeend', '<datalist id="instNamesP"></datalist>');
     document.getElementById('instNamesP').innerHTML = (P.data.udt_instances || []).map((i) => `<option value="${esc(i.name)}">${esc(i.type)}</option>`).join('');
   }

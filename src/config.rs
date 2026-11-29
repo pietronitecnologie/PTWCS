@@ -25,6 +25,9 @@ pub struct Config {
     pub server: ServerConfig,
     #[serde(default)]
     pub scripting: ScriptingConfig,
+    /// PLC definiti nel file di impianto (facoltativi: di norma si definiscono dal Designer
+    /// e stanno nel progetto; un PLC del progetto con lo stesso nome li sostituisce).
+    #[serde(default)]
     pub drivers: Vec<DriverConfig>,
     /// File di progetto gestito dal Designer.
     #[serde(default = "default_project_file")]
@@ -74,6 +77,9 @@ fn default_rules_dir() -> String {
 /// Parte della configurazione modificabile dal Designer (project.yaml).
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 pub struct Project {
+    /// PLC e connessioni (definiti dal Designer → Progetto → Driver PLC).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drivers: Vec<DriverConfig>,
     #[serde(default)]
     pub areas: Vec<Area>,
     #[serde(default)]
@@ -745,26 +751,41 @@ pub enum Protocol {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct DriverConfig {
     pub name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
     pub protocol: Protocol,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub host: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<u16>,
-    #[serde(default = "one")]
+    #[serde(default = "one", skip_serializing_if = "is_one_u8")]
     pub unit_id: u8,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "is_zero_u16")]
     pub rack: u16,
-    #[serde(default = "one_u16")]
+    #[serde(default = "one_u16", skip_serializing_if = "is_one_u16")]
     pub slot: u16,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub endpoint: String,
     /// Periodo di polling di default (tag senza scan class), ms.
     #[serde(default = "default_poll")]
     pub poll_ms: u64,
-    #[serde(default = "default_timeout")]
+    #[serde(default = "default_timeout", skip_serializing_if = "is_default_timeout")]
     pub timeout_ms: u64,
     /// Area a cui appartengono gli allarmi di comunicazione del driver.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub area: Option<String>,
+}
+fn is_one_u8(v: &u8) -> bool {
+    *v == 1
+}
+fn is_one_u16(v: &u16) -> bool {
+    *v == 1
+}
+fn is_zero_u16(v: &u16) -> bool {
+    *v == 0
+}
+fn is_default_timeout(v: &u64) -> bool {
+    *v == 2000
 }
 fn one() -> u8 {
     1
@@ -1317,6 +1338,16 @@ impl Config {
     /// Configurazione effettiva = impianto + progetto (UDT espanse, telegrammi risolti), validata.
     pub fn with_project(&self, project: Project) -> Result<Config> {
         let mut c = self.clone();
+        let mut seen = HashSet::new();
+        for d in &project.drivers {
+            if !seen.insert(d.name.as_str()) {
+                bail!("driver '{}' definito più volte nel progetto", d.name);
+            }
+            match c.drivers.iter_mut().find(|x| x.name == d.name) {
+                Some(x) => *x = d.clone(),
+                None => c.drivers.push(d.clone()),
+            }
+        }
         c.areas.extend(project.areas.clone());
         c.scan_classes.extend(project.scan_classes.clone());
         c.udt_types.extend(project.udt_types.clone());
@@ -1505,8 +1536,13 @@ impl Config {
                 for m in need {
                     let t = format!("{}.{m}", a.crane);
                     if !self.tags.iter().any(|x| x.name == t) {
-                        bail!("magazzino {} corsia {}: manca il tag {t} (telegramma missioni del traslo{})", w.name, a.name,
-                              if a.slots == 2 { " a doppia UdC" } else { "" });
+                        bail!(
+                            "magazzino {} corsia {}: manca il tag {t} (telegramma missioni del traslo{}). Il traslo dev'essere un'istanza UDT di tipo {}: Designer → Progetto → Magazzini → «Crea i trasli mancanti»",
+                            w.name,
+                            a.name,
+                            if a.slots == 2 { " a doppia UdC" } else { "" },
+                            if a.slots == 2 { "TrasloDoppiaUdC" } else { "TrasloMissioni" }
+                        );
                     }
                 }
             }
@@ -1539,6 +1575,17 @@ impl Config {
         };
         for d in &self.drivers {
             need_area(&format!("driver {}", d.name), &d.area)?;
+            if d.name.trim().is_empty() || d.name.contains(char::is_whitespace) {
+                bail!("driver '{}': nome vuoto o con spazi", d.name);
+            }
+            match d.protocol {
+                Protocol::S7 | Protocol::Modbus | Protocol::Eip if d.host.trim().is_empty() => bail!("driver {}: indirizzo IP (host) mancante", d.name),
+                Protocol::Opcua if d.endpoint.trim().is_empty() => bail!("driver {}: endpoint OPC UA mancante", d.name),
+                _ => {}
+            }
+            if d.poll_ms < 10 {
+                bail!("driver {}: periodo di lettura minimo 10 ms", d.name);
+            }
         }
         for t in &self.udt_types {
             uniq(&format!("membro di {}", t.name), t.members.iter().map(|m| m.name.as_str()).collect())?;

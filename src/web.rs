@@ -82,6 +82,7 @@ pub fn router(app: Arc<AppState>) -> Router {
         .route("/api/sorting/lookup", get(sorting_lookup))
         .route("/api/sorting/sync", post(sorting_sync))
         .route("/api/drivers", get(drivers_list))
+        .route("/api/drivers/test", post(driver_test))
         .route("/api/rules", get(rules_list))
         .route("/api/rules/{point}", get(rules_get).put(rules_put))
         .route("/api/rules/{point}/test", post(rules_test))
@@ -412,6 +413,27 @@ async fn drivers_list(State(app): S) -> Json<J> {
     Json(json!(app.cfg().drivers.iter().map(|d| json!({"name": d.name, "protocol": d.protocol})).collect::<Vec<_>>()))
 }
 
+/// Prova di connessione a un PLC (configurazione non ancora salvata).
+async fn driver_test(Json(d): Json<crate::config::DriverConfig>) -> Json<J> {
+    let t0 = std::time::Instant::now();
+    let res = async {
+        let mut drv = crate::drivers::create(&d, &[])?;
+        let to = std::time::Duration::from_millis(d.timeout_ms.clamp(500, 10_000));
+        match tokio::time::timeout(to, drv.connect()).await {
+            Ok(r) => r,
+            Err(_) => anyhow::bail!("nessuna risposta entro {} ms", to.as_millis()),
+        }?;
+        drv.disconnect().await;
+        anyhow::Ok(())
+    }
+    .await;
+    let ms = t0.elapsed().as_millis() as u64;
+    match res {
+        Ok(()) => Json(json!({"ok": true, "ms": ms, "message": format!("connesso in {ms} ms")})),
+        Err(e) => Json(json!({"ok": false, "ms": ms, "error": format!("{e:#}")})),
+    }
+}
+
 async fn create_tag(State(app): S, Json(t): Json<TagDef>) -> R<Json<J>> {
     require_designer(&app)?;
     let _g = app.edit_lock.lock().await;
@@ -457,6 +479,7 @@ async fn project_get(State(app): S) -> Json<J> {
     Json(json!({
         "project": cfg.project,
         "drivers": cfg.drivers.iter().map(|d| json!({"name": d.name, "protocol": d.protocol, "area": d.area})).collect::<Vec<_>>(),
+        "plant_drivers": app.plant_drivers(),
         "static": {
             "areas": cfg.areas.iter().filter(|a| !cfg.project.areas.iter().any(|x| x.name == a.name)).map(|a| &a.name).collect::<Vec<_>>(),
             "scan_classes": cfg.scan_classes.iter().filter(|a| !cfg.project.scan_classes.iter().any(|x| x.name == a.name)).map(|a| &a.name).collect::<Vec<_>>(),

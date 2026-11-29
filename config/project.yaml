@@ -1,4 +1,13 @@
 # Progetto WCS-SCADA – gestito dal Designer (modificabile a mano a WCS fermo).
+drivers:
+- name: PLC_HUB
+  protocol: modbus
+  host: 127.0.0.1
+  port: 5021
+  poll_ms: 100
+- name: WCS_INTERNO
+  protocol: sim
+  poll_ms: 250
 areas:
 - name: Processo
   description: 'Processo batch ISA-88: reattori R1/R2, serbatoi, fluidi'

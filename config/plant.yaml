@@ -18,33 +18,10 @@ scripting:
   python: python3
   module: ../scripts           # cartella: un file per funzione (nome.py → def nome(payload, ctx)), _modulo.py = codice condiviso
 
-drivers:
-  # Hub di smistamento pacchi (demo grande): cargo run --release --bin plc_hub
-  - name: PLC_HUB
-    protocol: modbus
-    host: 127.0.0.1
-    port: 5021
-    unit_id: 1
-    poll_ms: 100
-
-  # Esempi per gli altri protocolli (rimuovere il commento e adattare):
-  # - name: PLC_S7
-  #   protocol: s7
-  #   host: 192.168.0.10
-  #   rack: 0
-  #   slot: 1                # S7-1200/1500: 1 · S7-300: 2
-  #   poll_ms: 100
-  # - name: PLC_OPCUA
-  #   protocol: opcua        # richiede build con --features opcua
-  #   endpoint: opc.tcp://192.168.0.20:4840
-  # - name: PLC_AB
-  #   protocol: eip          # richiede build con --features eip
-  #   host: 192.168.0.30
-  #   slot: 0
-
-  - name: WCS_INTERNO        # variabili interne (setpoint, modalità, ...)
-    protocol: sim
-    poll_ms: 250
+# I PLC (driver) si definiscono dal Designer → Progetto → Driver PLC e sono salvati in
+# project.yaml. Qui si possono ancora elencare (sezione drivers:) per impianti gestiti a mano:
+# un PLC del progetto con lo stesso nome sostituisce quello di questo file.
+# Demo: PLC_HUB (Modbus 127.0.0.1:5021, avviare cargo run --release --bin plc_hub) e WCS_INTERNO (sim).
 
 # Il progetto (aree, scan class, UDT, tag, punti di decisione/protocollo,
 # classi di smistamento, WMS, allarmi) è in project.yaml ed è gestito dal Designer.

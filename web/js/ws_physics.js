@@ -1,7 +1,7 @@
 // Workspace "Fisica": impostazioni del layer fisico, materiali e verifica del modello.
 // Le proprietà fisiche dei singoli componenti si impostano nelle viste (layer ⚛ Fisica).
 import { api, esc } from './core.js';
-import { P, markDirty } from './project.js';
+import { P, markDirty, allDrivers } from './project.js';
 import { tableEditor } from './forms.js';
 import { helpBtn } from './markdown.js';
 import { KINDS } from './physics.js';
@@ -29,7 +29,7 @@ export function mount(root) {
         <label>Passo di simulazione</label><div class="row"><input type="number" min="5" max="1000" data-f="step_ms" value="${s.step_ms}" style="width:90px"> ms</div>
         <label>Scala predefinita</label><div class="row"><input type="number" step="any" min="0.1" data-f="scale_mm" value="${s.scale_mm}" style="width:90px"> mm per pixel <span class="hint" style="margin:0">(ogni vista può avere la sua)</span></div>
         <label>Avvio automatico</label><label class="row"><input type="checkbox" data-f="autostart" ${s.autostart ? 'checked' : ''}> avvia la simulazione all'avvio del server</label>
-        <label>Driver simulabili</label><div>${P.drivers.map((d) => `<label class="chip"><input type="checkbox" data-drv="${esc(d.name)}" ${s.drivers.includes(d.name) || d.protocol === 'sim' ? 'checked' : ''} ${d.protocol === 'sim' ? 'disabled title="I driver interni (sim) sono sempre ammessi"' : ''}> ${esc(d.name)} <span class="muted">${esc(d.protocol || '')}</span></label>`).join('')}
+        <label>Driver simulabili</label><div>${allDrivers().map((d) => `<label class="chip"><input type="checkbox" data-drv="${esc(d.name)}" ${s.drivers.includes(d.name) || d.protocol === 'sim' ? 'checked' : ''} ${d.protocol === 'sim' ? 'disabled title="I driver interni (sim) sono sempre ammessi"' : ''}> ${esc(d.name)} <span class="muted">${esc(d.protocol || '')}</span></label>`).join('')}
           <p class="hint" style="margin:4px 0 0">La simulazione scrive i sensori solo sui driver spuntati: <b>solo PLC virtuali o in collaudo</b> (PLCSIM Advanced), mai un PLC di produzione.</p></div>
         <label>Tag heartbeat</label><input list="phTags" data-f="heartbeat_tag" value="${esc(s.heartbeat_tag)}" placeholder="es. SimIO.Heartbeat (contatore ogni 0,5 s)">
         <label>Tag simulazione attiva</label><input list="phTags" data-f="active_tag" value="${esc(s.active_tag)}" placeholder="es. SimIO.Active (più PLC: tag separati da virgola)">

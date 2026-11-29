@@ -90,21 +90,20 @@ scripting:
   python: python3
   module: ../scripts         # un file per funzione: nome.py → def nome(payload, ctx)
 
-drivers:
-  # - name: PLC1
-  #   protocol: s7           # s7 | modbus | opcua | eip | sim
-  #   host: 192.168.0.10
-  #   rack: 0
-  #   slot: 1
-  #   poll_ms: 100
-  - name: INTERNO            # variabili interne (setpoint, modalità…)
-    protocol: sim
-    poll_ms: 250
+# I PLC si definiscono dal Designer → Progetto → Driver PLC (salvati in project.yaml).
 
 project_file: project.yaml
 rules_dir: rules
 EOF
-  printf 'tags: []\n' > "$PKG/config/project.yaml"
+  cat > "$PKG/config/project.yaml" <<'EOF'
+# Progetto PTWCS – gestito dal Designer.
+drivers:
+- name: INTERNO
+  description: Variabili interne (setpoint, modalità…)
+  protocol: sim
+  poll_ms: 250
+tags: []
+EOF
   if has scada; then
     cat > "$PKG/config/views/home.json" <<'EOF'
 {"title": "Pagina iniziale", "width": 1600, "height": 900, "background": "#0b1220", "home": true,
@@ -160,7 +159,7 @@ Manuale:   http://localhost:8080/manual.html
 
 Contenuto
   bin/        runtime (wcs_scada)$( [ $CLIENT = 1 ] && echo " e client desktop (ptwcs-client)")
-  config/     plant.yaml (impianto, driver, edizione) e project.yaml (progetto)
+  config/     plant.yaml (impianto, edizione) e project.yaml (progetto e PLC)
   web/        interfaccia runtime e Designer
   stdlib/     libreria standard di simboli, faceplate e tipi UDT
   scripts/    funzioni Python (richiede python3)

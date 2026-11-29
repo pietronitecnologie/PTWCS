@@ -99,6 +99,11 @@ pub struct AppState {
 }
 
 impl AppState {
+    /// PLC definiti nel file di impianto (plant.yaml).
+    pub fn plant_drivers(&self) -> &[crate::config::DriverConfig] {
+        &self.base.drivers
+    }
+
     pub fn cfg(&self) -> Arc<Config> {
         self.cfg.read().unwrap().clone()
     }
