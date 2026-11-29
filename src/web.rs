@@ -219,7 +219,13 @@ async fn auth_layer(State(app): S, mut req: axum::extract::Request, next: axum::
         .or_else(|| req.extensions().get::<axum::extract::ConnectInfo<std::net::SocketAddr>>().map(|c| c.0.ip().to_string()))
         .unwrap_or_default();
     req.extensions_mut().insert(p);
-    crate::app::AUDIT_CLIENT.scope(client, crate::app::AUDIT_USER.scope(name, next.run(req))).await
+    let mut resp = crate::app::AUDIT_CLIENT.scope(client, crate::app::AUDIT_USER.scope(name, next.run(req))).await;
+    // pagine, script e simboli sempre riverificati: dopo un aggiornamento del server il
+    // browser (e il client desktop) non usano copie vecchie dalla cache
+    if !resp.headers().contains_key(header::CACHE_CONTROL) {
+        resp.headers_mut().insert(header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-cache"));
+    }
+    resp
 }
 
 fn me_json(app: &AppState, p: &crate::security::Principal) -> J {
