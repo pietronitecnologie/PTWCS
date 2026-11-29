@@ -8,6 +8,7 @@ import { showWcs } from './wcs.js';
 import { showProcess, showAudit } from './process.js';
 import { showSim } from './sim.js';
 import { PhysLayer } from './physics.js';
+window.__ptwcsBooted = true; // moduli caricati (vedi l'avvio robusto nell'HTML)
 
 const live = new Live();
 const page = document.getElementById('page');

@@ -372,11 +372,28 @@ fn safe_id(id: &str) -> R<()> {
 
 // ---------------------------------------------------------------- info / tag
 
+/// Script e fogli di stile dell'interfaccia (per il ricaricamento senza cache dopo un aggiornamento).
+fn web_assets(app: &AppState) -> Vec<String> {
+    let root = app.cfg().resolve(&app.cfg().server.web_root);
+    let mut out = vec![];
+    for (dir, ext) in [("js", "js"), ("css", "css")] {
+        for e in std::fs::read_dir(root.join(dir)).into_iter().flatten().flatten() {
+            let n = e.file_name().to_string_lossy().to_string();
+            if n.ends_with(&format!(".{ext}")) {
+                out.push(format!("{dir}/{n}"));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
 async fn info(State(app): S) -> Json<J> {
     let drivers: Vec<_> = app.board.read().unwrap().values().cloned().collect();
     Json(json!({
         "plant": app.cfg().plant,
         "edition": app.edition,
+        "assets": web_assets(&app),
         "version": env!("CARGO_PKG_VERSION"),
         "drivers": drivers,
         "scripts": app.scripts.status(),

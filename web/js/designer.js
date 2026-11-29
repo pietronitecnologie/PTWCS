@@ -13,6 +13,7 @@ import { initAuth, mountUserChip } from './auth.js';
 import { mountThemeButton, themeMenuItem } from './theme.js';
 import { KINDS, physOverlay, axis, viewScale, arcGeo } from './physics.js';
 import { isLinear, placeAxis, nearest, snapMove, drawnLength, pxForLength } from './snap.js';
+window.__ptwcsBooted = true; // moduli caricati (vedi l'avvio robusto nell'HTML)
 
 const $ = (s, r = document) => r.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';

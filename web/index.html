@@ -22,6 +22,27 @@
   <div class="areabar" id="areabar"></div>
   <main class="page" id="page"></main>
   <footer class="alarmbar" id="alarmbar"><span class="muted">Nessun allarme attivo</span></footer>
+    <script>
+  // Avvio robusto: se l'interfaccia non parte (file vecchi in cache dopo un aggiornamento del
+  // server), riscarica script e stili senza cache e ricarica la pagina una volta. Ctrl+Shift+R = lo stesso a mano.
+  window.__ptwcsHardReload = async () => {
+    try {
+      const info = await (await fetch('/api/info', { cache: 'reload' })).json();
+      await Promise.all([location.pathname, ...(info.assets || [])].map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
+    } catch (e) { /* server non raggiungibile: ricarica comunque */ }
+    location.reload();
+  };
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'r') { e.preventDefault(); window.__ptwcsHardReload(); } }, true);
+  addEventListener('load', () => setTimeout(() => {
+    if (window.__ptwcsBooted) { sessionStorage.removeItem('ptwcs.reloaded'); return; }
+    if (sessionStorage.getItem('ptwcs.reloaded')) {
+      document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0 0 auto 0;z-index:99999;background:#b91c1c;color:#fff;padding:10px 16px;font:14px sans-serif">L\'interfaccia non si è avviata. Premi Ctrl+Shift+R per ricaricare senza cache; se non basta, svuota la cache del browser.</div>');
+      return;
+    }
+    sessionStorage.setItem('ptwcs.reloaded', '1');
+    window.__ptwcsHardReload();
+  }, 1500));
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
