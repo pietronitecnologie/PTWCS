@@ -1920,6 +1920,399 @@
   ]
  },
  {
+  "name": "Trasferimento",
+  "description": "Modulo pop-up (trasferimento / rotazione) – layout S7 di 6 byte a partire da Base",
+  "params": [
+   {
+    "name": "DB",
+    "default": 100,
+    "description": "Numero DB"
+   },
+   {
+    "name": "Base",
+    "default": 0,
+    "description": "Offset di partenza nel DB (byte)"
+   }
+  ],
+  "members": [
+   {
+    "name": "Up",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.0",
+    "description": "Alzato"
+   },
+   {
+    "name": "Down",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.1",
+    "description": "Abbassato"
+   },
+   {
+    "name": "Occupied",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.2",
+    "description": "Unità sul modulo"
+   },
+   {
+    "name": "Fault",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.3",
+    "description": "Guasto"
+   },
+   {
+    "name": "Cmd_Up",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.4",
+    "writable": true,
+    "description": "Comando alzata"
+   },
+   {
+    "name": "Cmd_Reset",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.5",
+    "writable": true,
+    "description": "Reset guasto"
+   },
+   {
+    "name": "Count",
+    "type": "u32",
+    "address": "DB{DB}.DBD{Base+2}",
+    "unit": "pz",
+    "description": "Unità trasferite"
+   }
+  ]
+ },
+ {
+  "name": "TavolaRotante",
+  "description": "Tavola rotante a rulli – layout S7 di 10 byte a partire da Base",
+  "params": [
+   {
+    "name": "DB",
+    "default": 100,
+    "description": "Numero DB"
+   },
+   {
+    "name": "Base",
+    "default": 0,
+    "description": "Offset di partenza nel DB (byte)"
+   }
+  ],
+  "members": [
+   {
+    "name": "Run",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.0",
+    "description": "Rulli in marcia"
+   },
+   {
+    "name": "Fault",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.1",
+    "description": "Guasto"
+   },
+   {
+    "name": "Auto",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.2",
+    "description": "Automatico"
+   },
+   {
+    "name": "Occupied",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.3",
+    "description": "Unità sulla tavola"
+   },
+   {
+    "name": "Moving",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.4",
+    "description": "In rotazione"
+   },
+   {
+    "name": "Cmd_Start",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.5",
+    "writable": true,
+    "description": "Comando rulli"
+   },
+   {
+    "name": "Cmd_Reset",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.6",
+    "writable": true,
+    "description": "Reset guasto"
+   },
+   {
+    "name": "Position",
+    "type": "u16",
+    "address": "DB{DB}.DBW{Base+2}",
+    "description": "Posizione raggiunta"
+   },
+   {
+    "name": "Cmd_Pos",
+    "type": "u16",
+    "address": "DB{DB}.DBW{Base+4}",
+    "writable": true,
+    "description": "Comando posizione"
+   },
+   {
+    "name": "Angle",
+    "type": "f32",
+    "address": "DB{DB}.DBD{Base+6}",
+    "unit": "°",
+    "description": "Angolo",
+    "historize": true
+   }
+  ]
+ },
+ {
+  "name": "Spintore",
+  "description": "Spintore pneumatico / elettrico – layout S7 di 10 byte a partire da Base",
+  "params": [
+   {
+    "name": "DB",
+    "default": 100,
+    "description": "Numero DB"
+   },
+   {
+    "name": "Base",
+    "default": 0,
+    "description": "Offset di partenza nel DB (byte)"
+   }
+  ],
+  "members": [
+   {
+    "name": "Ext",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.0",
+    "description": "Fuori"
+   },
+   {
+    "name": "Ret",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.1",
+    "description": "Dentro"
+   },
+   {
+    "name": "Fault",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.2",
+    "description": "Guasto"
+   },
+   {
+    "name": "Cmd_Ext",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.3",
+    "writable": true,
+    "description": "Comando fuori"
+   },
+   {
+    "name": "Cmd_Reset",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.4",
+    "writable": true,
+    "description": "Reset guasto"
+   },
+   {
+    "name": "Pos",
+    "type": "f32",
+    "address": "DB{DB}.DBD{Base+2}",
+    "unit": "%",
+    "description": "Posizione",
+    "historize": true
+   },
+   {
+    "name": "Count",
+    "type": "u32",
+    "address": "DB{DB}.DBD{Base+6}",
+    "unit": "pz",
+    "description": "Spinte"
+   }
+  ]
+ },
+ {
+  "name": "Asse",
+  "description": "Asse servo (lineare, rotativo o XY) – layout S7 di 22 byte a partire da Base",
+  "params": [
+   {
+    "name": "DB",
+    "default": 100,
+    "description": "Numero DB"
+   },
+   {
+    "name": "Base",
+    "default": 0,
+    "description": "Offset di partenza nel DB (byte)"
+   }
+  ],
+  "members": [
+   {
+    "name": "Moving",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.0",
+    "description": "In movimento"
+   },
+   {
+    "name": "InPos",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.1",
+    "description": "In posizione"
+   },
+   {
+    "name": "Fault",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.2",
+    "description": "Guasto"
+   },
+   {
+    "name": "Enable",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.3",
+    "writable": true,
+    "description": "Abilitazione"
+   },
+   {
+    "name": "Cmd_Reset",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.4",
+    "writable": true,
+    "description": "Reset guasto"
+   },
+   {
+    "name": "Target",
+    "type": "f32",
+    "address": "DB{DB}.DBD{Base+2}",
+    "writable": true,
+    "unit": "mm",
+    "description": "Quota obiettivo (mm o °)"
+   },
+   {
+    "name": "Target2",
+    "type": "f32",
+    "address": "DB{DB}.DBD{Base+6}",
+    "writable": true,
+    "unit": "mm",
+    "description": "Quota obiettivo Y (assi XY)"
+   },
+   {
+    "name": "Pos",
+    "type": "f32",
+    "address": "DB{DB}.DBD{Base+10}",
+    "unit": "mm",
+    "description": "Posizione (mm o °)",
+    "historize": true
+   },
+   {
+    "name": "Pos2",
+    "type": "f32",
+    "address": "DB{DB}.DBD{Base+14}",
+    "unit": "mm",
+    "description": "Posizione Y",
+    "historize": true
+   },
+   {
+    "name": "PosPct",
+    "type": "f32",
+    "address": "DB{DB}.DBD{Base+18}",
+    "unit": "%",
+    "description": "Posizione %",
+    "historize": true
+   }
+  ]
+ },
+ {
+  "name": "Cilindro",
+  "description": "Cilindro pneumatico / attuatore lineare – layout S7 di 2 byte a partire da Base",
+  "params": [
+   {
+    "name": "DB",
+    "default": 100,
+    "description": "Numero DB"
+   },
+   {
+    "name": "Base",
+    "default": 0,
+    "description": "Offset di partenza nel DB (byte)"
+   }
+  ],
+  "members": [
+   {
+    "name": "Ext",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.0",
+    "description": "Fuori"
+   },
+   {
+    "name": "Ret",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.1",
+    "description": "Dentro"
+   },
+   {
+    "name": "Fault",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.2",
+    "description": "Guasto"
+   },
+   {
+    "name": "Cmd_Ext",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.3",
+    "writable": true,
+    "description": "Comando fuori"
+   }
+  ]
+ },
+ {
+  "name": "Pinza",
+  "description": "Pinza (gripper) – layout S7 di 2 byte a partire da Base",
+  "params": [
+   {
+    "name": "DB",
+    "default": 100,
+    "description": "Numero DB"
+   },
+   {
+    "name": "Base",
+    "default": 0,
+    "description": "Offset di partenza nel DB (byte)"
+   }
+  ],
+  "members": [
+   {
+    "name": "Closed",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.0",
+    "description": "Chiusa"
+   },
+   {
+    "name": "Open",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.1",
+    "description": "Aperta"
+   },
+   {
+    "name": "Part",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.2",
+    "description": "Pezzo in presa"
+   },
+   {
+    "name": "Fault",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.3",
+    "description": "Guasto"
+   },
+   {
+    "name": "Cmd_Close",
+    "type": "bool",
+    "address": "DB{DB}.DBX{Base+0}.4",
+    "writable": true,
+    "description": "Comando chiusura"
+   }
+  ]
+ },
+ {
   "name": "TrasloMissioni",
   "description": "Trasloelevatore con telegramma missioni WCS↔PLC (Start/Busy/Done) – compatibile con i faceplate Traslo",
   "params": [

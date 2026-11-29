@@ -1199,6 +1199,295 @@ sym("conv_curve90", "Curva 90° a rulli", C_CURVE, "Trasporto", "0 0 60 60",
     + E("path", "fault", "Segnalazione guasto (visibile)", True, d=ring, fill="none", stroke=FAULT, stroke_width=1.5, stroke_dasharray="5 3")
     + text(14, 64, "CU", size=8, anchor="start"))
 
+
+# ------------------------------------------------------------------ nuovi elementi: curve a nastro, pop-up,
+# tavole rotanti, spintori, assi e componenti per robot (vincolabili tra loro nella fisica)
+FAMILIES.update({
+    "Trasferimento": ("Modulo pop-up (trasferimento / rotazione)", [
+        ("Up", "bool", 0, "", "Alzato"), ("Down", "bool", 0, "", "Abbassato"), ("Occupied", "bool", 0, "", "Unità sul modulo"),
+        ("Fault", "bool", 0, "", "Guasto"), ("Cmd_Up", "bool", 1, "", "Comando alzata"), ("Cmd_Reset", "bool", 1, "", "Reset guasto"),
+        ("Count", "u32", 0, "pz", "Unità trasferite")]),
+    "TavolaRotante": ("Tavola rotante a rulli", [
+        ("Run", "bool", 0, "", "Rulli in marcia"), ("Fault", "bool", 0, "", "Guasto"), ("Auto", "bool", 0, "", "Automatico"),
+        ("Occupied", "bool", 0, "", "Unità sulla tavola"), ("Moving", "bool", 0, "", "In rotazione"),
+        ("Cmd_Start", "bool", 1, "", "Comando rulli"), ("Cmd_Reset", "bool", 1, "", "Reset guasto"),
+        ("Position", "u16", 0, "", "Posizione raggiunta"), ("Cmd_Pos", "u16", 1, "", "Comando posizione"), ("Angle", "f32", 0, "°", "Angolo")]),
+    "Spintore": ("Spintore pneumatico / elettrico", [
+        ("Ext", "bool", 0, "", "Fuori"), ("Ret", "bool", 0, "", "Dentro"), ("Fault", "bool", 0, "", "Guasto"),
+        ("Cmd_Ext", "bool", 1, "", "Comando fuori"), ("Cmd_Reset", "bool", 1, "", "Reset guasto"),
+        ("Pos", "f32", 0, "%", "Posizione"), ("Count", "u32", 0, "pz", "Spinte")]),
+    "Asse": ("Asse servo (lineare, rotativo o XY)", [
+        ("Moving", "bool", 0, "", "In movimento"), ("InPos", "bool", 0, "", "In posizione"), ("Fault", "bool", 0, "", "Guasto"),
+        ("Enable", "bool", 1, "", "Abilitazione"), ("Cmd_Reset", "bool", 1, "", "Reset guasto"),
+        ("Target", "f32", 1, "mm", "Quota obiettivo (mm o °)"), ("Target2", "f32", 1, "mm", "Quota obiettivo Y (assi XY)"),
+        ("Pos", "f32", 0, "mm", "Posizione (mm o °)"), ("Pos2", "f32", 0, "mm", "Posizione Y"), ("PosPct", "f32", 0, "%", "Posizione %")]),
+    "Cilindro": ("Cilindro pneumatico / attuatore lineare", [
+        ("Ext", "bool", 0, "", "Fuori"), ("Ret", "bool", 0, "", "Dentro"), ("Fault", "bool", 0, "", "Guasto"),
+        ("Cmd_Ext", "bool", 1, "", "Comando fuori")]),
+    "Pinza": ("Pinza (gripper)", [
+        ("Closed", "bool", 0, "", "Chiusa"), ("Open", "bool", 0, "", "Aperta"), ("Part", "bool", 0, "", "Pezzo in presa"),
+        ("Fault", "bool", 0, "", "Guasto"), ("Cmd_Close", "bool", 1, "", "Comando chiusura")]),
+})
+
+
+def ring_path(cx, cy, r0, r1, a0, a1):
+    """Corona circolare da a0 ad a1 (gradi, senso orario)."""
+    o0, o1 = arc_pt(cx, cy, r1, a0), arc_pt(cx, cy, r1, a1)
+    i1, i0 = arc_pt(cx, cy, r0, a1), arc_pt(cx, cy, r0, a0)
+    large = 1 if (a1 - a0) > 180 else 0
+    return (f"M{o0[0]:.1f} {o0[1]:.1f} A{r1} {r1} 0 {large} 1 {o1[0]:.1f} {o1[1]:.1f} "
+            f"L{i1[0]:.1f} {i1[1]:.1f} A{r0} {r0} 0 {large} 0 {i0[0]:.1f} {i0[1]:.1f} Z")
+
+
+def curve(id, title, sweep, belt, label):
+    """Curva in scala (fascia 30, raggio interno 30): ingresso in alto verso destra, verso orario.
+    La fisica percorre l'arco di mezzeria (raggio 45)."""
+    cx, cy, r0, r1 = 0.0, 60.0, 30.0, 60.0
+    a0, a1 = -90.0, -90.0 + sweep
+    pts = [arc_pt(cx, cy, r, a) for r in (r0, r1) for a in [a0 + (a1 - a0) * k / 40 for k in range(41)]]
+    minx, maxx = min(p[0] for p in pts), max(p[0] for p in pts)
+    miny, maxy = min(p[1] for p in pts), max(p[1] for p in pts)
+    w, h = maxx - minx, maxy - miny
+    d = ring_path(cx, cy, r0, r1, a0, a1)
+    deco = ""
+    step = 6 if belt else 7
+    for deg in frange(a0 + step / 2, a1, step):
+        a, b = arc_pt(cx, cy, r0 + 2, deg), arc_pt(cx, cy, r1 - 2, deg)
+        if belt:
+            deco += E("line", x1=f"{a[0]:.1f}", y1=f"{a[1]:.1f}", x2=f"{b[0]:.1f}", y2=f"{b[1]:.1f}", stroke="#ffffff", stroke_opacity=0.08, stroke_width=1)
+        else:
+            deco += E("line", x1=f"{a[0]:.1f}", y1=f"{a[1]:.1f}", x2=f"{b[0]:.1f}", y2=f"{b[1]:.1f}", stroke=ROL, stroke_width=3.2, stroke_linecap="round", opacity=0.9)
+    m0, m1 = arc_pt(cx, cy, 45, a0 + 2), arc_pt(cx, cy, 45, a1 - 2)
+    large = 1 if sweep > 180 else 0
+    mid = arc_pt(cx, cy, 45, (a0 + a1) / 2)
+    tang = (a0 + a1) / 2 + 90
+    arrow_el = E("path", "dir", "Freccia di direzione", d="M-4 -5 L4 0 L-4 5", fill="none", stroke="#ffffff", stroke_width=2, opacity=0.85,
+                 transform=f"translate({mid[0]:.1f} {mid[1]:.1f}) rotate({tang:.1f})")
+    body = (E("path", "body", "Colore di stato", d=d, fill=BODY if belt else BELT, stroke=FR, stroke_width=2.5)
+            + G(None, None, deco)
+            + E("path", "flow", "Flusso animato (in marcia)", d=f"M{m0[0]:.1f} {m0[1]:.1f} A45 45 0 {large} 1 {m1[0]:.1f} {m1[1]:.1f}",
+                fill="none", stroke="#ffffff", stroke_width=3, stroke_dasharray="9 7", opacity=0.4, style="--dl:16")
+            + arrow_el
+            + E("path", "fault", "Segnalazione guasto (visibile)", True, d=d, fill="none", stroke=FAULT, stroke_width=1.5, stroke_dasharray="5 3")
+            + text(minx + w / 2, miny - 5, label, size=8))
+    vb = f"{minx:.1f} {miny:.1f} {w:.1f} {h:.1f}"
+    sym(id, title, "", "Trasporto", vb, body)
+    SCALE_NEW[id] = 1.0
+    # arco normalizzato sul riquadro (per la fisica)
+    PHYS[id] = {"kind": "conveyor", "run": "{device}.Run",
+                "arc": {"cx": round((cx - minx) / w, 4), "cy": round((cy - miny) / h, 4), "r": round(45 / w, 4), "a0": a0, "sweep": sweep}}
+
+
+SCALE_NEW = {}
+PHYS = {}
+
+curve("conv_curve_belt90", "Curva 90° a nastro", 90, True, "CB")
+curve("conv_curve_belt45", "Curva 45° a nastro", 45, True, "CB")
+curve("conv_curve_belt180", "Curva 180° a nastro", 180, True, "CB")
+curve("conv_curve_roll45", "Curva 45° a rulli", 45, False, "CU")
+curve("conv_curve_roll180", "Curva 180° a rulli", 180, False, "CU")
+
+UP = "Modulo alzato (visibile)"
+sym("popup_rotate", "Pop-up rotante (rotazione UdC 90°)", "", "Trasferimento", "0 0 60 60",
+    E("rect", "body", "Colore di stato (telaio)", x=0, y=0, width=60, height=60, rx=3, fill=BELT, stroke=FR, stroke_width=2)
+    + rollers(4, 56, 4, 56, 7, 3.5)
+    + G("deck", "Disco rotante (rotate)", E("circle", cx=30, cy=30, r=20, fill=FRD, stroke=ACC, stroke_width=2)
+        + E("path", d="M30 14 A16 16 0 1 1 14 30", fill="none", stroke=ACC, stroke_width=2.5)
+        + E("path", d="M14 24 L14 31 L21 31", fill="none", stroke=ACC, stroke_width=2.5), data_pivot="30 30")
+    + E("circle", "up", UP, True, cx=30, cy=30, r=24, fill="none", stroke=RUN, stroke_width=3)
+    + fault_box(60, 60) + text(30, -6, "PR", size=9),
+    {"elements.up.visible": T("Up"), "elements.deck.rotate": T("Up", kind="map", rules=[{"in": "true", "out": "90"}], default="0")})
+SCALE_NEW["popup_rotate"] = 0.5
+PHYS["popup_rotate"] = {"kind": "transfer", "mode": "rotate", "cmd": "{device}.Cmd_Up", "time_s": 0.3, "transfer_s": 0.8}
+
+wh = ""
+for x in range(10, 56, 12):
+    for y in range(10, 56, 12):
+        wh += E("ellipse", cx=x, cy=y, rx=4, ry=1.8, fill="#e2e8f0", opacity=0.85, transform=f"rotate(-30 {x} {y})")
+sym("popup_wheels", "Divert a ruote pop-up (30°)", "", "Trasferimento", "0 0 60 60",
+    E("rect", "body", "Colore di stato (telaio)", x=0, y=0, width=60, height=60, rx=3, fill=BELT, stroke=FR, stroke_width=2)
+    + rollers(4, 56, 4, 56, 7, 3.5) + G("wheels", "Ruote orientate", wh)
+    + E("path", d="M12 48 L48 14", stroke=ACC, stroke_width=2, fill="none", stroke_dasharray="4 3", opacity=0.8)
+    + E("rect", "up", UP, True, x=2, y=2, width=56, height=56, fill="none", stroke=RUN, stroke_width=3, rx=3)
+    + fault_box(60, 60) + text(30, -6, "PW", size=9),
+    {"elements.up.visible": T("Up")})
+SCALE_NEW["popup_wheels"] = 0.5
+PHYS["popup_wheels"] = {"kind": "transfer", "mode": "divert", "cmd": "{device}.Cmd_Up", "turn_item": True, "time_s": 0.2, "transfer_s": 0.3}
+
+sym("popup_belt", "Trasferimento a cinghie pop-up 90°", "", "Trasferimento", "0 0 60 60",
+    E("rect", "body", "Colore di stato (telaio)", x=0, y=0, width=60, height=60, rx=3, fill=BELT, stroke=FR, stroke_width=2)
+    + rollers(4, 56, 4, 56, 7, 3.5)
+    + G("belts", "Cinghie trasversali", "".join(E("rect", x=x, y=1, width=5, height=58, rx=2, fill="#334155", stroke=DARK, stroke_width=0.5) for x in (12, 27.5, 43)))
+    + E("rect", "up", UP, True, x=2, y=2, width=56, height=56, fill="none", stroke=RUN, stroke_width=3, rx=3)
+    + fault_box(60, 60) + text(30, -6, "PB", size=9),
+    {"elements.up.visible": T("Up"), "elements.belts.fill": T("Up", kind="map", rules=[{"in": "true", "out": ACC}], default="#334155")})
+SCALE_NEW["popup_belt"] = 0.5
+PHYS["popup_belt"] = {"kind": "transfer", "mode": "divert", "cmd": "{device}.Cmd_Up", "time_s": 0.3, "transfer_s": 0.6}
+
+sym("turntable_roller", "Tavola rotante a rulli", "", "TavolaRotante", "0 0 60 60",
+    E("rect", x=0, y=0, width=60, height=60, rx=4, fill=FRD)
+    + E("circle", "body", "Colore di stato", cx=30, cy=30, r=29, fill=BODY, stroke=FR, stroke_width=1.5)
+    + G("table", "Piano rotante (rotate = angolo)",
+        E("rect", x=10, y=15, width=40, height=30, rx=2, fill=BELT) + rollers(13, 47, 15, 45, 6, 3)
+        + E("path", "dir", "Freccia di direzione", d="M26 25 L34 30 L26 35", fill="none", stroke="#ffffff", stroke_width=2), data_pivot="30 30")
+    + fault_box(60, 60) + text(30, -6, "TT", size=9),
+    {"elements.table.rotate": T("Angle"), "elements.body.fill": B("tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : tag('{device}.Run') ? '#22c55e' : '#64748b'")})
+SCALE_NEW["turntable_roller"] = 0.75
+PHYS["turntable_roller"] = {"kind": "turntable", "run": "{device}.Run", "position": "{device}.Cmd_Pos", "switch_s": 1.5,
+                            "outputs": [{"value": "1", "next": "", "angle": 0}, {"value": "2", "next": "", "angle": 90}]}
+
+
+def pusher_sym(id, title, electric):
+    """Spintore visto in pianta: corpo in alto, paletta che scende attraverso il nastro (asta: data-stroke)."""
+    body = (E("rect", "body", "Corpo (colore di stato)", x=10, y=0, width=20, height=22, rx=3, fill=BODY, stroke=FR, stroke_width=1.5)
+            + (E("rect", x=12, y=3, width=16, height=8, rx=1, fill=FRD) + E("circle", cx=20, cy=7, r=2.5, fill=ACC) if electric
+               else E("circle", cx=20, cy=11, r=4, fill="none", stroke="#60a5fa", stroke_width=1.5)))
+    rod = G("rod", "Asta e paletta (corsa: movimento dalla fisica o ty)",
+            E("rect", x=18.5, y=-8, width=3, height=30, fill=ROL) + E("rect", x=4, y=20, width=32, height=5, rx=1.5, fill=ACC, stroke=DARK, stroke_width=0.8),
+            data_stroke="34", data_axis="y")
+    sym(id, title, "", "Spintore", "0 0 40 60", rod + body + E("rect", x=4, y=22, width=32, height=36, fill="none", stroke=FR, stroke_width=0.8, stroke_dasharray="3 2")
+        + fault_box(40, 24) + text(20, -6, "SP" if not electric else "SE", size=9),
+        {"elements.rod.ty": B("(tag('{device}.Pos') || 0) * 0.34")})
+    SCALE_NEW[id] = 0.5
+    PHYS[id] = {"kind": "pusher", "cmd": "{device}.Cmd_Ext", "time_s": 0.6 if electric else 0.25}
+
+
+pusher_sym("pusher_pneu", "Spintore pneumatico", False)
+pusher_sym("pusher_elec", "Spintore elettrico (con posizione)", True)
+
+# --- assi e componenti per robot (vincolabili) ----------------------------------
+sym("axis_linear", "Asse lineare (guida con carro)", "", "Asse", "0 0 120 30",
+    E("rect", x=0, y=10, width="100%", height=10, rx=2, fill=FRD)
+    + E("line", x1=0, y1=15, x2="100%", y2=15, stroke=ROL, stroke_width=1, stroke_dasharray="4 3")
+    + E("rect", x=0, y=8, width=6, height=14, fill=FR) + E("rect", x="99%", y=8, width=6, height=14, fill=FR, transform="translate(-6 0)")
+    + G("carriage", "Carro (si muove con l'asse; gli oggetti vincolati lo seguono)",
+        E("rect", "body", "Colore di stato (carro)", x=1, y=1, width=28, height=28, rx=3, fill=BODY, stroke=DARK, stroke_width=1.5)
+        + E("circle", cx=15, cy=15, r=4, fill=ACC), data_axis="x")
+    + tfault() + text("50%", -6, "AX", size=8),
+    {"elements.body.fill": B("tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : '#64748b'")})
+FIT["axis_linear"] = ("length", (120, 30))
+PHYS["axis_linear"] = {"kind": "axis", "axis": "linear", "target": "{device}.Target", "vmax": 0.5, "acc": 1.0}
+
+sym("axis_rotary", "Asse rotativo (giunto / tavola)", "", "Asse", "0 0 60 60",
+    E("circle", cx=30, cy=30, r=28, fill=FRD, stroke=FR, stroke_width=2)
+    + "".join(E("line", x1=30 + 24 * math.cos(math.radians(a)), y1=30 + 24 * math.sin(math.radians(a)), x2=30 + 28 * math.cos(math.radians(a)),
+                y2=30 + 28 * math.sin(math.radians(a)), stroke=ROL, stroke_width=1) for a in range(0, 360, 30))
+    + G("rotor", "Rotore (ruota con l'asse; gli oggetti vincolati lo seguono)",
+        E("circle", "body", "Colore di stato", cx=30, cy=30, r=16, fill=BODY, stroke=DARK, stroke_width=1.5)
+        + E("rect", x=30, y=27, width=24, height=6, rx=2, fill=ACC), data_pivot="30 30")
+    + E("circle", cx=30, cy=30, r=4, fill=DARK) + fault_box(60, 60) + text(30, -6, "AR", size=9),
+    {"elements.body.fill": B("tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : '#64748b'")})
+SCALE_NEW["axis_rotary"] = 0.75
+PHYS["axis_rotary"] = {"kind": "axis", "axis": "rotary", "target": "{device}.Target", "vmax": 90, "acc": 180}
+
+sym("axis_xy", "Carrello XY / navetta (si sposta)", "", "Asse", "0 0 60 60",
+    E("rect", "body", "Colore di stato", x=2, y=2, width=56, height=56, rx=5, fill=BODY, stroke=DARK, stroke_width=2)
+    + E("path", d="M30 10 V50 M10 30 H50", stroke=ACC, stroke_width=2)
+    + E("path", d="M30 8 l-4 6 h8z M30 52 l-4 -6 h8z M8 30 l6 -4 v8z M52 30 l-6 -4 v8z", fill=ACC)
+    + fault_box(60, 60) + text(30, -6, "XY", size=9),
+    {"elements.body.fill": B("tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : '#64748b'")})
+SCALE_NEW["axis_xy"] = 0.75
+PHYS["axis_xy"] = {"kind": "axis", "axis": "xy", "x_target": "{device}.Target", "y_target": "{device}.Target2", "vmax": 1.0, "acc": 1.0}
+
+sym("cylinder", "Cilindro pneumatico (asta con testa)", "", "Cilindro", "0 0 120 30",
+    E("defs", inner=E("clipPath", "cylclip", inner=E("rect", x=0, y=0, width="100%", height=30)))
+    + E("line", x1=30, y1=15, x2="100%", y2=15, stroke=FR, stroke_width=1, stroke_dasharray="2 3")
+    + G(None, None, G("carriage", "Testa dell'asta (si muove; gli oggetti vincolati la seguono)",
+                      E("rect", x=-300, y=12, width=340, height=6, fill=ROL)
+                      + E("rect", "body", "Colore di stato (testa)", x=34, y=3, width=22, height=24, rx=3, fill=BODY, stroke=DARK, stroke_width=1.5),
+                      data_axis="x"), clip_path="url(#cylclip)")
+    + E("rect", x=0, y=4, width=30, height=22, rx=3, fill="#2563eb", stroke=DARK, stroke_width=1.5)
+    + E("circle", cx=6, cy=15, r=2, fill="#93c5fd") + E("circle", cx=24, cy=15, r=2, fill="#93c5fd")
+    + tfault() + text("50%", -6, "CYL", size=8),
+    {"elements.body.fill": B("tag('{device}.Fault') ? '#ef4444' : tag('{device}.Ext') ? '#22c55e' : '#64748b'")})
+FIT["cylinder"] = ("length", (120, 30))
+PHYS["cylinder"] = {"kind": "cylinder", "cmd": "{device}.Cmd_Ext", "time_s": 0.4}
+
+sym("gripper", "Pinza (presa e rilascio)", "", "Pinza", "0 0 40 40",
+    E("rect", "body", "Corpo (colore di stato)", x=8, y=0, width=24, height=14, rx=2, fill=BODY, stroke=DARK, stroke_width=1.5)
+    + G("jaw1", "Ganascia sinistra", E("rect", x=6, y=14, width=6, height=22, rx=1, fill=ACC, stroke=DARK, stroke_width=0.8), data_grip="1")
+    + G("jaw2", "Ganascia destra", E("rect", x=28, y=14, width=6, height=22, rx=1, fill=ACC, stroke=DARK, stroke_width=0.8), data_grip="-1")
+    + E("rect", "part", "Pezzo in presa (visibile)", True, x=13, y=20, width=14, height=14, fill=LOAD, stroke=LOADD)
+    + text(20, -6, "GR", size=9),
+    {"elements.part.visible": T("Part"), "elements.body.fill": B("tag('{device}.Fault') ? '#ef4444' : tag('{device}.Closed') ? '#22c55e' : '#64748b'")})
+SCALE_NEW["gripper"] = 0.5
+PHYS["gripper"] = {"kind": "gripper", "cmd": "{device}.Cmd_Close", "time_s": 0.2}
+
+sym("arm_link", "Braccio di robot (link)", "", "Asse", "0 0 120 30",
+    E("rect", "body", "Colore del braccio", x=0, y=7, width="100%", height=16, rx=8, fill=BODY, stroke=DARK, stroke_width=1.5)
+    + E("circle", cx=15, cy=15, r=6, fill=DARK) + center(E("circle", cx=0, cy=15, r=3, fill=ROL))
+    + E("circle", cx="100%", cy=15, r=6, fill=DARK, transform="translate(-15 0)") + text("50%", -6, "LINK", size=8))
+FIT["arm_link"] = ("length", (120, 30))
+PHYS["arm_link"] = {"kind": "body"}
+
+# --- categorie per tipo di oggetto (non più per macro-area) ----------------------
+CATEGORY = {
+    "Nastri": ["conv_belt", "conv_telescopic", "sort_induct"],
+    "Rulliere e catenarie": ["conv_roller", "conv_gravity", "conv_accum", "conv_chain"],
+    "Curve e confluenze": ["conv_curve90", "conv_curve_roll45", "conv_curve_roll180", "conv_curve_belt90", "conv_curve_belt45", "conv_curve_belt180", "conv_merge", "conv_spiral"],
+    "Deviatori e pop-up": ["div_swing", "div_popup", "div_transfer", "popup_rotate", "popup_wheels", "popup_belt"],
+    "Tavole rotanti": ["div_turntable", "turntable_roller"],
+    "Spintori": ["div_pusher", "pusher_pneu", "pusher_elec"],
+    "Sorter e scivoli": ["sort_crossbelt", "sort_shoe", "sort_tilttray", "sort_chute"],
+    "Elevatori e lift": ["lift_vertical", "lift_platform"],
+    "Trasloelevatori e magazzini": ["asrs_rack", "asrs_crane", "asrs_crane_mast", "asrs_crane_mast2", "asrs_aisle", "asrs_lane", "asrs_lane2", "asrs_shuttle", "asrs_vlm"],
+    "Veicoli": ["veh_agv", "veh_forklift"],
+    "Porte": ["door_rapid", "door_fire", "door_dock"],
+    "Robot e assi": ["axis_linear", "axis_rotary", "axis_xy", "cylinder", "gripper", "arm_link", "mac_robot", "mac_palletizer"],
+    "Macchine": ["mac_wrapper", "mac_case_erector", "mac_sealer", "mac_strapper", "mac_labeler", "mac_depalletizer", "mac_shrink"],
+    "Sensori": ["dev_photocell", "dev_scanner", "dev_scale", "dev_dimensioner"],
+    "Segnalazione e sicurezza": ["dev_lighttower", "dev_estop"],
+    "Postazioni": ["dev_station"],
+    "Unità di carico": ["load_pallet", "load_carton", "load_tote"],
+    "Valvole": ["proc_valve", "proc_valve_ctrl", "proc_valve3"],
+    "Pompe e compressori": ["proc_pump", "proc_compressor"],
+    "Motori e agitatori": ["proc_motor", "proc_fan", "proc_mixer"],
+    "Serbatoi": ["proc_tank", "proc_silo", "proc_hopper"],
+    "Tubazioni": ["proc_pipe", "proc_elbow", "proc_tee"],
+    "Strumenti di misura": ["proc_flow", "proc_pressure", "proc_level", "proc_temp"],
+    "Apparecchiature di processo": ["proc_hx", "proc_filter"],
+}
+CAT_OF = {sid: cat for cat, ids in CATEGORY.items() for sid in ids}
+
+# --- fisica predefinita per ogni simbolo (applicata quando si trascina nella vista) ----
+CONV = {"kind": "conveyor", "run": "{device}.Run"}
+PHYS.update({
+    **{k: dict(CONV) for k in ["conv_belt", "conv_roller", "conv_accum", "conv_chain", "conv_telescopic", "conv_merge", "conv_spiral",
+                               "sort_induct", "sort_crossbelt", "sort_shoe", "sort_tilttray", "lift_platform"]},
+    "conv_gravity": {"kind": "conveyor", "gravity": True, "speed": 0.3},
+    "conv_curve90": {"kind": "conveyor", "run": "{device}.Run", "arc": {"cx": 0, "cy": 1, "r": 0.75, "a0": -90, "sweep": 90}},
+    "div_swing": {"kind": "diverter", "position": "{device}.Cmd_Pos", "switch_s": 0.4, "outputs": [{"value": "0", "next": ""}, {"value": "1", "next": ""}]},
+    "div_popup": {"kind": "transfer", "mode": "divert", "cmd": "{device}.Cmd_Pos", "turn_item": True, "time_s": 0.2, "transfer_s": 0.4},
+    "div_transfer": {"kind": "transfer", "mode": "divert", "cmd": "{device}.Cmd_Pos", "time_s": 0.4, "transfer_s": 0.8},
+    "div_turntable": {"kind": "turntable", "run": "{device}.Run", "position": "{device}.Cmd_Pos", "switch_s": 1.5,
+                      "outputs": [{"value": "1", "next": "", "angle": 0}, {"value": "2", "next": "", "angle": 90}]},
+    "div_pusher": {"kind": "pusher", "cmd": "{device}.Cmd_Pos", "time_s": 0.3},
+    "sort_chute": {"kind": "sink"},
+    "lift_vertical": {"kind": "axis", "axis": "linear", "dir_deg": -90, "target": "", "vmax": 1.0, "acc": 1.0},
+    **{k: {"kind": "crane"} for k in ["asrs_crane", "asrs_crane_mast", "asrs_crane_mast2", "asrs_aisle", "asrs_lane", "asrs_lane2"]},
+    "asrs_rack": {"kind": "body"}, "asrs_vlm": {"kind": "body"},
+    **{k: {"kind": "axis", "axis": "xy", "vmax": 1.5, "acc": 1.0} for k in ["asrs_shuttle", "veh_agv", "veh_forklift"]},
+    **{k: {"kind": "cylinder", "cmd": "{device}.Cmd_Open", "time_s": 2.0} for k in ["door_rapid", "door_fire", "door_dock"]},
+    "mac_robot": {"kind": "axis", "axis": "rotary", "target": "", "vmax": 120, "acc": 360},
+    "mac_palletizer": {"kind": "axis", "axis": "rotary", "target": "", "vmax": 90, "acc": 180},
+    **{k: {"kind": "conveyor", "run": "{device}.Run", "dwell_s": 4} for k in ["mac_wrapper", "mac_case_erector", "mac_sealer", "mac_strapper", "mac_labeler", "mac_shrink"]},
+    "mac_depalletizer": {"kind": "source", "interval_min": 6},
+    "dev_photocell": {"kind": "photocell"}, "dev_scanner": {"kind": "scanner"}, "dev_scale": {"kind": "scanner"}, "dev_dimensioner": {"kind": "scanner"},
+    "dev_lighttower": {"kind": "body"}, "dev_estop": {"kind": "body"}, "dev_station": {"kind": "sink"},
+    **{k: {"kind": "source", "interval_min": 3} for k in ["load_pallet", "load_carton", "load_tote"]},
+    "proc_valve": {"kind": "valve", "cmd": "{device}.Cmd_Open", "kv": 10, "time_s": 2},
+    "proc_valve3": {"kind": "valve", "cmd": "{device}.Cmd_Open", "kv": 10, "time_s": 2},
+    "proc_valve_ctrl": {"kind": "valve", "analog": True, "position": "{device}.Setpoint", "kv": 10, "time_s": 5},
+    "proc_pump": {"kind": "pump", "run": "{device}.Run", "head_m": 20, "q_max": 10},
+    "proc_compressor": {"kind": "pump", "run": "{device}.Run", "head_m": 60, "q_max": 30},
+    **{k: {"kind": "motor", "run": "{device}.Run", "rpm": 1450, "time_s": 2} for k in ["proc_motor", "proc_fan", "proc_mixer"]},
+    **{k: {"kind": "tank", "volume_m3": 10, "height_m": 3} for k in ["proc_tank", "proc_silo", "proc_hopper"]},
+    "proc_pipe": {"kind": "pipe"}, "proc_elbow": {"kind": "pipe"}, "proc_tee": {"kind": "junction"},
+    "proc_flow": {"kind": "instrument", "measure": "flow"}, "proc_pressure": {"kind": "instrument", "measure": "pressure"},
+    "proc_level": {"kind": "instrument", "measure": "level"}, "proc_temp": {"kind": "instrument", "measure": "temp"},
+    "proc_hx": {"kind": "heater", "cmd": "", "power_kw": 50}, "proc_filter": {"kind": "body"},
+})
+
 # dimensioni native (in scala nastro = 30) dei simboli a proporzioni fisse
 SCALE = {
     "conv_curve90": 1.0, "conv_merge": 0.65, "conv_spiral": 1.0, "conv_telescopic": 0.48,
@@ -1216,6 +1505,7 @@ SCALE = {
     "proc_hx": 0.45, "proc_filter": 0.45, "proc_flow": 0.4, "proc_pressure": 0.4, "proc_level": 0.4, "proc_temp": 0.4,
     "proc_elbow": 0.3, "proc_tee": 0.3,
 }
+SCALE.update(SCALE_NEW)
 for _id, _t, _c, _f, _vb, _b, _e in SYMBOLS:
     if _id not in FIT:
         _w, _h = [float(v) for v in _vb.split()[2:]]
@@ -1296,7 +1586,14 @@ def main():
     os.makedirs(f"{OUT}/symbols", exist_ok=True)
     os.makedirs(f"{OUT}/faceplates", exist_ok=True)
     meta = {}
+    missing = [x[0] for x in SYMBOLS if x[0] not in CAT_OF]
+    if missing:
+        sys.exit(f"simboli senza categoria: {missing}")
+    nophys = [x[0] for x in SYMBOLS if x[0] not in PHYS]
+    if nophys:
+        sys.exit(f"simboli senza fisica predefinita: {nophys}")
     for sid, title, cat, fam, vb, body, extra in SYMBOLS:
+        cat = CAT_OF[sid]
         fam_desc, members = FAMILIES[fam]
         fit, native = FIT[sid]
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" data-category="{escape(cat)}" '
@@ -1314,17 +1611,26 @@ def main():
             if el in ids:
                 bindings[path] = b
         meta[sid] = {"title": title, "category": cat, "udt": fam, "faceplate": f"fp_{sid}", "bindings": bindings,
-                     "fit": fit, "native": list(native)}
+                     "fit": fit, "native": list(native), "physics": PHYS[sid]}
         fp = faceplate(sid, title, fam, members, bindings, f"0 0 {native[0]} {native[1]}")
         with open(f"{OUT}/faceplates/fp_{sid}.json", "w", encoding="utf-8") as f:
             json.dump(fp, f, indent=1, ensure_ascii=False)
     with open(f"{OUT}/symbols.json", "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1, ensure_ascii=False)
     udts = [build_udt(n, d, m) for n, (d, m) in FAMILIES.items()]
+    # tipi aggiunti alla libreria dall'editor del Designer (es. TrasloMissioni): conservati
+    try:
+        with open(f"{OUT}/udts.json", encoding="utf-8") as f:
+            names = {u["name"] for u in udts}
+            udts += [u for u in json.load(f) if u["name"] not in names]
+    except (OSError, ValueError):
+        pass
     with open(f"{OUT}/udts.json", "w", encoding="utf-8") as f:
         json.dump(udts, f, indent=1, ensure_ascii=False)
     cats = sorted({m["category"] for m in meta.values()})
     print(f"{len(meta)} simboli, {len(udts)} UDT, {len(meta)} faceplate in {OUT}/  categorie: {len(cats)}")
+    for c in CATEGORY:
+        print(f"  {c}: {len(CATEGORY[c])}")
 
 
 if __name__ == "__main__":

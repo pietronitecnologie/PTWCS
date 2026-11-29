@@ -11,7 +11,7 @@ import { showMenu, installDefaultMenu } from './ctxmenu.js';
 import { helpBtn, openHelp } from './markdown.js';
 import { initAuth, mountUserChip } from './auth.js';
 import { mountThemeButton, themeMenuItem } from './theme.js';
-import { KINDS, physOverlay, axis, viewScale } from './physics.js';
+import { KINDS, physOverlay, axis, viewScale, arcGeo } from './physics.js';
 import { isLinear, placeAxis, nearest, snapMove, drawnLength, pxForLength } from './snap.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -23,7 +23,7 @@ const S = {
   sel: [], zoom: 1, snap: true, grid: 10, preview: false, phys: localStorage.getItem('designer.phys') === '1',
   undo: [], redo: [], clip: null,
   tags: [], symbols: [], scripts: { functions: [] },
-  lib: {}, symRoot: 'Intralogistica',
+  lib: {}, symCat: localStorage.getItem('designer.symCat') || '',
 };
 
 const stage = $('#stage');
@@ -95,14 +95,25 @@ function mutate(fn, { props = true } = {}) {
 // ---------------------------------------------------------------- componenti lineari: aggancio e lunghezza in scala
 const scaleMm = () => viewScale(S.view, P.data?.physics?.scale_mm || 10);
 const linear = (c) => isLinear(c, renderer.symbols);
+/** Tratto dritto (si allunga lungo l'asse); le curve hanno una geometria fissa. */
+const straight = (c) => linear(c) && !arcGeo(c);
 const fmtM = (m) => `${(Math.round(m * 100) / 100).toLocaleString('it-IT')} m`;
 /** Ridimensiona lungo l'asse tenendo fermo l'inizio. */
 function setLength(c, m) {
   const a = axis(c);
   placeAxis(c, a.x0, a.y0, Math.max(4, pxForLength(m, scaleMm())));
 }
+/** Senso di marcia: "fwd", "rev" (inverte il verso) o "flip" (specchia il disegno). */
+function setDirection(c, how) {
+  if (how === 'flip') { if (c.flip) delete c.flip; else c.flip = true; return; }
+  const rev = how === 'rev';
+  if (c.type === 'conveyor') { c.props = { ...(c.props || {}), direction: rev ? 'left' : 'right' }; return; }
+  if (rev) (c.physics ||= {}).reverse = true;
+  else if (c.physics) delete c.physics.reverse;
+}
+
 /** Componenti con lunghezza fisica impostata diversa dal disegno. */
-const lengthMismatch = (list) => list.filter((c) => linear(c) && +c.physics?.length_m > 0 && Math.abs(pxForLength(+c.physics.length_m, scaleMm()) - c.w) > 0.75);
+const lengthMismatch = (list) => list.filter((c) => straight(c) && +c.physics?.length_m > 0 && Math.abs(pxForLength(+c.physics.length_m, scaleMm()) - c.w) > 0.75);
 function fitLengths(list) {
   const todo = lengthMismatch(list);
   if (!todo.length) return toast('Nessun nastro con una lunghezza diversa dal disegno', 'info');
@@ -256,7 +267,8 @@ const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 function drawOverlay() {
   overlay.innerHTML = '';
   if (!S.view) return;
-  if (S.phys) overlay.innerHTML = physOverlay(S.view, P.data?.physics?.scale_mm || 10);
+  // annotazioni della fisica: solo visive, i clic passano ai componenti sotto
+  if (S.phys) overlay.innerHTML = `<g style="pointer-events:none">${physOverlay(S.view, P.data?.physics?.scale_mm || 10)}</g>`;
   const hs = 7 / S.zoom;
   for (const c of selected()) {
     const g = document.createElementNS(NS, 'g');
@@ -337,7 +349,7 @@ window.addEventListener('mousemove', (e) => {
       }
     }
     renderer.update(); drawOverlay();
-  } else if (drag.mode === 'resize' && (drag.h === 'e' || drag.h === 'w') && linear(drag.c)) {
+  } else if (drag.mode === 'resize' && (drag.h === 'e' || drag.h === 'w') && straight(drag.c)) {
     // nastri e tubi: si allunga lungo l'asse (anche ruotati), l'estremità mobile si aggancia
     const { c, orig: o, h } = drag;
     const a = axis(o);
@@ -429,6 +441,8 @@ $('#center').addEventListener('drop', (e) => {
       extra.custom = { device: '' };
       extra.bindings = structuredClone(m.bindings || {});
       extra.events = { onClick: { actions: [{ kind: 'popup', view: m.faceplate, params: { device: '{device}' } }] } };
+      // fisica predefinita del simbolo (tag con {device}: si collegano scegliendo l'istanza)
+      if (m.physics?.kind) extra.physics = structuredClone(m.physics);
     }
     addComponent('symbol', p.x - nw / 2, p.y - nh / 2, extra);
   } else if (tag) {
@@ -471,24 +485,27 @@ async function loadSymbols() {
   drawSymbolMenu();
 }
 
-/** Menu simboli: radici (Intralogistica / Macchine / Processo / Altri) e sottocategorie. */
+/** Menu simboli per tipo di oggetto: nastri, rulliere, curve, deviatori, valvole, sensori… */
 function drawSymbolMenu() {
-  const cat = (id) => S.lib[id]?.category || renderer.symbols[id]?.category || 'Importati';
-  const roots = ['Intralogistica', 'Macchine', 'Processo', 'Altri'];
-  const rootOf = (c) => (roots.includes(c.split('/')[0]) ? c.split('/')[0] : 'Altri');
-  $('#symRoots').innerHTML = roots.map((r) => `<button data-root="${r}" class="${r === S.symRoot ? 'on' : ''}">${r}</button>`).join('');
-  $('#symRoots').querySelectorAll('[data-root]').forEach((b) => (b.onclick = () => { S.symRoot = b.dataset.root; drawSymbolMenu(); }));
+  // categoria: quella della libreria o dell'SVG; le vecchie "Area/Tipo" contano per il tipo
+  const cat = (id) => (S.lib[id]?.category || renderer.symbols[id]?.category || 'Simboli importati').split('/').pop();
+  const all = S.symbols.map((s) => ({ ...s, title: S.lib[s.id]?.title || renderer.symbols[s.id]?.title || s.id, cat: cat(s.id) }));
+  const cats = [...new Set(all.map((s) => s.cat))].sort((a, b) => a.localeCompare(b, 'it'));
+  if (S.symCat && !cats.includes(S.symCat)) S.symCat = '';
+  $('#symRoots').innerHTML = `<select id="symCat" style="width:100%"><option value="">Tutte le categorie (${all.length})</option>
+    ${cats.map((c) => `<option value="${esc(c)}" ${c === S.symCat ? 'selected' : ''}>${esc(c)} (${all.filter((s) => s.cat === c).length})</option>`).join('')}</select>`;
+  $('#symCat').onchange = (e) => { S.symCat = e.target.value; localStorage.setItem('designer.symCat', S.symCat); drawSymbolMenu(); };
   const f = $('#symFilter').value.toLowerCase();
-  const items = S.symbols.filter((s) => rootOf(cat(s.id)) === S.symRoot)
-    .map((s) => ({ ...s, title: S.lib[s.id]?.title || renderer.symbols[s.id]?.title || s.id, cat: cat(s.id) }))
-    .filter((s) => !f || s.title.toLowerCase().includes(f) || s.id.includes(f));
+  const items = all.filter((s) => (!S.symCat || s.cat === S.symCat) && (!f || s.title.toLowerCase().includes(f) || s.id.includes(f) || s.cat.toLowerCase().includes(f)));
   const groups = {};
-  for (const s of items) (groups[s.cat.split('/').slice(1).join('/') || s.cat] ||= []).push(s);
-  $('#symList').innerHTML = Object.entries(groups).sort().map(([g, arr]) => `<details class="cat" open><summary>${esc(g)} <span class="muted">(${arr.length})</span></summary>
-    <div class="symgrid">${arr.map((s) => `<div class="si" draggable="true" data-sym="${esc(s.id)}" title="${esc(s.title)}${S.lib[s.id] ? `\nUDT: ${S.lib[s.id].udt} · faceplate: ${S.lib[s.id].faceplate}` : ''}">
-      <img src="/api/symbols/${encodeURIComponent(s.id)}" alt="" loading="lazy">
+  for (const s of items) (groups[s.cat] ||= []).push(s);
+  const open = S.symCat || f || Object.keys(groups).length <= 2;
+  const phys = (id) => S.lib[id]?.physics?.kind;
+  $('#symList').innerHTML = Object.entries(groups).sort(([a], [b]) => a.localeCompare(b, 'it')).map(([g, arr]) => `<details class="cat" ${open ? 'open' : ''}><summary>${esc(g)} <span class="muted">(${arr.length})</span></summary>
+    <div class="symgrid">${arr.map((s) => `<div class="si" draggable="true" data-sym="${esc(s.id)}" title="${esc(s.title)}${S.lib[s.id] ? `\nUDT: ${S.lib[s.id].udt} · faceplate: ${S.lib[s.id].faceplate}` : ''}${phys(s.id) ? `\nFisica: ${KINDS[phys(s.id)]?.label || phys(s.id)}` : ''}">
+      <img src="/api/symbols/${encodeURIComponent(s.id)}" alt="" loading="lazy">${phys(s.id) ? `<span class="si-phys" title="Con fisica predefinita: ${esc(KINDS[phys(s.id)]?.label || '')}">⚛</span>` : ''}
       <div class="nm">${esc(s.title)}${s.library ? '' : s.overrides ? `<button class="small" data-delsym="${esc(s.id)}" title="Ripristina il simbolo standard">↺</button>` : `<button class="small danger" data-delsym="${esc(s.id)}" title="Elimina">✕</button>`}</div></div>`).join('')}</div></details>`).join('')
-    || '<p class="hint">Nessun simbolo in questa categoria.</p>';
+    || '<p class="hint">Nessun simbolo trovato.</p>';
 }
 $('#symFilter').oninput = () => drawSymbolMenu();
 $('#symList').addEventListener('dragstart', (e) => e.dataTransfer.setData('wcs/symbol', e.target.closest('.si').dataset.sym));
@@ -590,7 +607,7 @@ function renderProps() {
     <div class="prow" style="grid-template-columns:100px 1fr"><label>Nome</label><input data-name value="${esc(c.name || '')}"></div>
     <div class="xy">${['x', 'y', 'w', 'h'].map((k) => `<label>${k.toUpperCase()}<input type="number" data-geo="${k}" value="${Math.round(c[k])}"></label>`).join('')}</div>
     <div class="prow" style="grid-template-columns:100px 1fr;margin-top:5px"><label>Rotazione°</label><input type="number" data-geo="rotation" value="${c.rotation || 0}"></div>
-    ${linear(c) ? lengthRow(c) : ''}
+    ${straight(c) ? lengthRow(c) : ''}${directionRow(c)}
     ${physSection(c)}
     ${customSection(c)}
     <h4>Proprietà ${helpBtn('designer#binding', 'Binding')}</h4>`;
@@ -640,6 +657,24 @@ function autoLink() {
   toast(n ? `${n} collegamenti creati` : 'Nessun collegamento da creare (nastri già collegati o lontani)');
 }
 
+/** Componenti con un senso di marcia (nastri, curve, tavole, trasporti di libreria, tubi). */
+const directional = (c) => linear(c) || ['conveyor', 'turntable', 'transfer', 'pusher'].includes(c.physics?.kind) || !!arcGeo(c);
+/** Senso di marcia: verso (normale/invertito), specchiatura, inversione da PLC, rotazione rapida. */
+function directionRow(c) {
+  if (!directional(c)) return '';
+  const rev = c.type === 'conveyor' ? c.props?.direction === 'left' : !!c.physics?.reverse;
+  const canRevTag = c.physics?.kind === 'conveyor';
+  return `<div class="dirbox"><div class="prow" style="grid-template-columns:100px 1fr"><label title="Verso di avanzamento delle unità lungo il componente">Senso di marcia</label>
+      <div class="row" style="gap:4px"><button class="small ${rev ? '' : 'primary'}" data-dir="fwd" title="Come disegnato (verso la freccia del simbolo)">→ normale</button>
+      <button class="small ${rev ? 'primary' : ''}" data-dir="rev" title="Invertito: le unità entrano dall'altra estremità">← invertito</button>
+      <button class="small" data-dir="flip" title="Specchia il disegno: curva a destra ↔ a sinistra, nastro con ingresso dall'altro lato">⇋ Specchia${c.flip ? ' ✓' : ''}</button></div></div>
+    <div class="prow" style="grid-template-columns:100px 1fr"><label>Ruota</label><div class="row" style="gap:4px">
+      <button class="small" data-rot="-90" title="Ruota 90° antiorario">↺ 90°</button><button class="small" data-rot="90" title="Ruota 90° orario">↻ 90°</button>
+      <button class="small" data-rot="180" title="Ruota 180° (inverte anche il senso nel disegno)">⇅ 180°</button></div></div>
+    ${canRevTag ? `<div class="prow" style="grid-template-columns:100px 1fr"><label title="Nastro reversibile: quando il tag è vero le unità tornano indietro (verso il componente «A monte» della sezione Fisica)">Inversione da PLC</label>
+      <input list="tagNames" data-revtag value="${esc(c.physics.reverse_tag || '')}" placeholder="tag marcia indietro (opzionale)"></div>` : ''}</div>`;
+}
+
 /** Lunghezza in scala di un componente lineare, con adattamento alla lunghezza fisica. */
 function lengthRow(c) {
   const m = drawnLength(c, scaleMm());
@@ -668,6 +703,9 @@ function physSection(c) {
       inp = `<input type="number" step="any" data-pf="${key}" data-num value="${v ?? ''}" placeholder="${esc(ph || '')}">`;
     } else if (type === 'bool') {
       inp = `<input type="checkbox" data-pf="${key}" data-bool ${v ? 'checked' : ''}>`;
+    } else if (type.startsWith('select:')) {
+      const opts = type.slice(7).split(',').map((o) => o.split('='));
+      inp = `<select data-pf="${key}">${opts.map(([val, l]) => `<option value="${val}" ${val === (v ?? opts[0][0]) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
     } else if (type.startsWith('comp:')) {
       const kinds = type.slice(5).split(',');
       const opts = S.view.components.filter((x) => x.id !== c.id && kinds.includes(x.physics?.kind));
@@ -675,10 +713,12 @@ function physSection(c) {
         ${v && !opts.some((x) => x.id === v) ? `<option selected value="${esc(v)}">${v.includes('/') ? '↗' : '⚠'} ${esc(v)}</option>` : ''}<option value="__other">↗ in un'altra vista…</option></select>`;
     } else if (type === 'outputs') {
       const outs = p.outputs || [];
-      const targets = S.view.components.filter((x) => x.id !== c.id && ['conveyor', 'sink'].includes(x.physics?.kind));
+      const targets = S.view.components.filter((x) => x.id !== c.id && ['conveyor', 'sink', 'turntable'].includes(x.physics?.kind));
+      const tt = p.kind === 'turntable';
       h += `<div class="prow" style="grid-template-columns:130px 1fr"><label>${esc(label)}</label><div>${outs.map((o, i) => `<div class="row" data-po="${i}" style="gap:4px;margin-bottom:3px">
           <input data-ov value="${esc(o.value)}" placeholder="valore" style="width:64px" title="Valore del tag posizione"><span>→</span>
           <select data-on><option value=""></option>${targets.map((x) => `<option value="${esc(x.id)}" ${x.id === o.next ? 'selected' : ''}>${esc(x.name || x.id)}</option>`).join('')}${o.next && !targets.some((x) => x.id === o.next) ? `<option selected value="${esc(o.next)}">↗ ${esc(o.next)}</option>` : ''}<option value="__other">↗ in un'altra vista…</option></select>
+          ${tt ? `<input data-oa type="number" step="any" value="${o.angle ?? 0}" style="width:58px" title="Angolo del piano per questa uscita (gradi)"><span class="muted">°</span>` : ''}
           <button class="small danger" data-odel>✕</button></div>`).join('')}<button class="small" data-oadd>+ Uscita</button></div></div>`;
       continue;
     } else inp = `<input data-pf="${key}" value="${esc(v || '')}" placeholder="${esc(ph || '')}">`;
@@ -711,6 +751,7 @@ function wirePhys(c) {
   sec.querySelectorAll('[data-po]').forEach((row) => {
     const i = +row.dataset.po;
     row.querySelector('[data-ov]').onchange = (e) => mutate(() => (outs()[i].value = e.target.value.trim()), { props: false });
+    row.querySelector('[data-oa]')?.addEventListener('change', (e) => mutate(() => (outs()[i].angle = +e.target.value || 0), { props: false }));
     row.querySelector('[data-on]').onchange = (e) => mutate(() => {
       outs()[i].next = e.target.value === '__other' ? (prompt('Componente in un\'altra vista, come vista/id:', outs()[i].next || '') || '').trim() : e.target.value;
     });
@@ -793,6 +834,12 @@ function wireProps(c) {
   });
   props.querySelector('[data-name]').onchange = (e) => mutate(() => (c.name = e.target.value.trim() || c.id), { props: false });
   props.querySelectorAll('[data-geo]').forEach((el) => (el.onchange = () => mutate(() => (c[el.dataset.geo] = +el.value || 0), { props: false })));
+  props.querySelectorAll('[data-dir]').forEach((b) => (b.onclick = () => mutate(() => setDirection(c, b.dataset.dir))));
+  props.querySelectorAll('[data-rot]').forEach((b) => (b.onclick = () => mutate(() => { c.rotation = (((+c.rotation || 0) + +b.dataset.rot) % 360 + 360) % 360; })));
+  props.querySelector('[data-revtag]')?.addEventListener('change', (e) => mutate(() => {
+    const v = e.target.value.trim();
+    if (v) c.physics.reverse_tag = v; else delete c.physics.reverse_tag;
+  }, { props: false }));
   props.querySelector('[data-len]')?.addEventListener('change', (e) => { const m = +e.target.value; if (m > 0) mutate(() => setLength(c, m)); });
   props.querySelector('[data-fitlen]')?.addEventListener('click', () => mutate(() => setLength(c, +c.physics.length_m)));
   props.querySelectorAll('.prow[data-path]').forEach((row) => {
@@ -1031,6 +1078,9 @@ function stageMenu(e) {
     { sep: true },
     one && one.type === 'symbol' && popupAct ? { label: `Apri faceplate ${popupAct.view}`, icon: '🪟', action: () => openView(popupAct.view) } : null,
     one && navAct ? { label: `Apri vista ${navAct.view}`, icon: '↪', action: () => openView(navAct.view) } : null,
+    sel.some(directional) ? { label: 'Senso di marcia', icon: '⇄', sub: [
+      { label: 'Inverti senso di marcia', icon: '⇄', action: () => mutate(() => sel.filter(directional).forEach((c) => setDirection(c, (c.type === 'conveyor' ? c.props?.direction === 'left' : c.physics?.reverse) ? 'fwd' : 'rev'))) },
+      { label: 'Specchia (curva destra ↔ sinistra)', icon: '⇋', action: () => mutate(() => sel.filter(directional).forEach((c) => setDirection(c, 'flip'))) }] } : null,
     lengthMismatch(sel).length ? { label: `Adatta alla lunghezza impostata (${lengthMismatch(sel).length})`, icon: '↔', action: () => fitLengths(sel) } : null,
     one ? { label: 'Rinomina…', icon: '✎', action: () => { const v = prompt('Nome del componente:', one.name || one.id); if (v) mutate(() => { one.name = v.trim(); }); } } : null,
     { sep: true },

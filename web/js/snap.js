@@ -1,7 +1,7 @@
 // Aggancio tra componenti lineari (nastri, rulliere, trasporti a lunghezza variabile, tubi):
 // le estremità si attaccano alle estremità o ai fianchi degli altri, e la lunghezza in
 // metri (fisica) si traduce in pixel con la scala della vista.
-import { axis } from './physics.js';
+import { axis, arcGeo } from './physics.js';
 
 /** Componenti con un asse di trasporto: nastri, linee/tubi, simboli a lunghezza variabile, componenti fisici nastro/tubo. */
 export function isLinear(c, symbols = {}) {
@@ -23,6 +23,11 @@ export function placeAxis(c, x0, y0, w) {
 
 /** Estremità dell'asse (inizio e fine). */
 export function ports(c) {
+  const g = arcGeo(c);
+  if (g) {
+    const [x0, y0] = g.pt(0), [x1, y1] = g.pt(1);
+    return [{ x: x0, y: y0, end: 0 }, { x: x1, y: y1, end: 1 }];
+  }
   const a = axis(c);
   return [{ x: a.x0, y: a.y0, end: 0 }, { x: a.x1, y: a.y1, end: 1 }];
 }
@@ -40,6 +45,7 @@ export function nearest(p, targets, tol) {
   for (const c of targets) {
     const a = axis(c);
     for (const q of ports(c)) take(q.x, q.y, 'end', c, 0);
+    if (arcGeo(c)) continue;
     // fianchi: le due linee del bordo lungo (asse ± h/2)
     const nx = -a.uy, ny = a.ux;
     for (const side of [-1, 1]) {

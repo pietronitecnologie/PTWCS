@@ -15,7 +15,64 @@ export const KINDS = {
       ['accel', 'num', 'Accelerazione (m/s²)', '1'], ['decel', 'num', 'Decelerazione (m/s²)', '1,5'], ['gap_m', 'num', 'Distanza in accumulo (m)', '0,02'],
       ['speed_sp', 'tag', 'Setpoint velocità (attuatore)'], ['sp_max', 'num', 'Valore setpoint = velocità max', '100'],
       ['speed_fb', 'stag', 'Velocità reale (sensore)'], ['fb_scale', 'num', 'Scala velocità reale (valore per 1 m/s)', '1'],
+      ['gravity', 'bool', 'A gravità (sempre in moto, senza marcia)'], ['dwell_s', 'num', 'Sosta di lavorazione a metà (s)', '0 = nessuna (macchine)'],
+      ['join_at_m', 'num', 'Immissione sul successivo a (m dal suo inizio)', 'vuoto = inizio, o dal disegno (fine sul fianco)'],
+      ['reverse_tag', 'tag', 'Marcia indietro (attuatore, nastro reversibile)'], ['back', 'comp:conveyor,sink', 'A monte (riceve in marcia indietro)'],
     ],
+  },
+  turntable: {
+    label: 'Tavola rotante', icon: '⟲', color: '#38bdf8',
+    help: 'Piano a rulli/catene che ruota: il tag posizione sceglie l\'uscita e il suo angolo; durante la rotazione i rulli sono fermi e non entrano unità. Il nastro precedente ha la tavola come "successivo".',
+    fields: [['run', 'tag', 'Marcia rulli (attuatore)'], ['position', 'tag', 'Posizione / uscita (attuatore)'], ['outputs', 'outputs', 'Uscite (valore → nastro, angolo)'],
+      ['switch_s', 'num', 'Tempo per 90° (s)', '1,5'], ['fb_tag', 'stag', 'Posizione raggiunta (sensore)'], ['speed', 'num', 'Velocità rulli (m/s)', '0,5']],
+  },
+  transfer: {
+    label: 'Pop-up (trasferimento / rotazione)', icon: '⤴', color: '#f472b6',
+    help: 'Modulo montato su un nastro (ruote, cinghie, catene). Alzato, ferma l\'unità centrata sul modulo; dopo il tempo di trasferimento la sposta sul nastro laterale ("divert") oppure la ruota di 90° sul posto ("rotate"). Abbassato, le unità passano dritte.',
+    fields: [['cmd', 'tag', 'Comando alzata (attuatore)'], ['invert', 'bool', 'Comando invertito'], ['mode', 'select:divert=trasferimento laterale,rotate=rotazione 90° sul posto', 'Funzione'],
+      ['next', 'comp:conveyor,sink,turntable', 'Uscita laterale'], ['turn_item', 'bool', 'L\'unità mantiene l\'orientamento rispetto al moto'],
+      ['time_s', 'num', 'Tempo di alzata (s)', '0,3'], ['transfer_s', 'num', 'Tempo di trasferimento (s)', '0,6'],
+      ['fb_ext', 'stag', 'Alzato (sensore)'], ['fb_ret', 'stag', 'Abbassato (sensore)'], ['tag', 'stag', 'Unità sul modulo (sensore)'],
+      ['on', 'comp:conveyor', 'Montato su'], ['at_m', 'num', 'Posizione (m)', 'vuoto = dal disegno']],
+  },
+  pusher: {
+    label: 'Spintore', icon: '⇥', color: '#fb923c',
+    help: 'Spintore pneumatico o elettrico montato sul nastro: a metà corsa spinge l\'unità che occupa la sua posizione sul nastro di uscita (o nel pozzo); senza uscita l\'unità è scartata. Fuori, sbarra il nastro.',
+    fields: [['cmd', 'tag', 'Comando fuori (attuatore)'], ['invert', 'bool', 'Comando invertito'], ['time_s', 'num', 'Tempo di corsa (s)', '0,4'],
+      ['next', 'comp:conveyor,sink', 'Uscita (vuoto = scarto)'], ['fb_ext', 'stag', 'Finecorsa fuori (sensore)'], ['fb_ret', 'stag', 'Finecorsa dentro (sensore)'],
+      ['fb_pos', 'stag', 'Posizione % (sensore, elettrico)'], ['count_tag', 'stag', 'Contatore spinte (sensore)'],
+      ['on', 'comp:conveyor', 'Montato su'], ['at_m', 'num', 'Posizione (m)', 'vuoto = dal disegno']],
+  },
+  axis: {
+    label: 'Asse (lineare, rotativo, XY)', icon: '↔', color: '#a3e635',
+    help: 'Asse servo con profilo trapezoidale verso la quota obiettivo. Lineare: il carro scorre lungo il componente (corsa dal disegno). Rotativo: ruota attorno al centro. XY: il componente stesso si sposta (veicoli, navette; mm, X a destra, Y in basso). I componenti con "Vincolato a" = questo asse ne seguono il carro: così si compongono robot e manipolatori.',
+    fields: [['axis', 'select:linear=lineare,rotary=rotativo,xy=XY (si sposta)', 'Tipo di asse'], ['target', 'tag', 'Quota obiettivo mm / ° (attuatore)'],
+      ['x_target', 'tag', 'XY: X obiettivo mm (attuatore)'], ['y_target', 'tag', 'XY: Y obiettivo mm (attuatore)'],
+      ['pos', 'stag', 'Posizione reale (sensore)'], ['x_pos', 'stag', 'XY: X reale (sensore)'], ['y_pos', 'stag', 'XY: Y reale (sensore)'],
+      ['inpos', 'stag', 'In posizione (sensore)'], ['pct_tag', 'stag', 'Posizione % (sensore)'], ['moving_tag', 'stag', 'In movimento (sensore)'],
+      ['stroke_mm', 'num', 'Corsa (mm)', 'dal disegno'], ['min', 'num', 'Minimo (mm / °)', '0 / −180'], ['max', 'num', 'Massimo (mm / °)', 'corsa / 180'],
+      ['dir_deg', 'num', 'Direzione dell\'asse (° rispetto al disegno)', '0'], ['vmax', 'num', 'Velocità max (m/s o °/s)', '0,5 / 90'], ['acc', 'num', 'Accelerazione (m/s² o °/s²)', '1 / 180'],
+      ['init_pos', 'num', 'Posizione iniziale', '0'], ['parent', 'comp:axis,cylinder,body', 'Vincolato a (segue il carro di)']],
+  },
+  cylinder: {
+    label: 'Cilindro / attuatore lineare', icon: '⇒', color: '#60a5fa',
+    help: 'Cilindro pneumatico (o porta, morsa…): con il comando esce in un tempo dato, senza il comando rientra. La testa dell\'asta porta i componenti vincolati (es. asse Z con pinza).',
+    fields: [['cmd', 'tag', 'Comando fuori (attuatore)'], ['invert', 'bool', 'Comando invertito'], ['time_s', 'num', 'Tempo di corsa (s)', '0,5'],
+      ['stroke_mm', 'num', 'Corsa (mm)', 'dal disegno'], ['dir_deg', 'num', 'Direzione (° rispetto al disegno)', '0'],
+      ['fb_ext', 'stag', 'Finecorsa fuori (sensore)'], ['fb_ret', 'stag', 'Finecorsa dentro (sensore)'], ['pct_tag', 'stag', 'Posizione % (sensore)'],
+      ['parent', 'comp:axis,cylinder,body', 'Vincolato a (segue il carro di)']],
+  },
+  gripper: {
+    label: 'Pinza', icon: '✊', color: '#facc15',
+    help: 'Chiudendosi prende l\'unità che si trova sotto il suo centro (su un nastro o appoggiata); aprendosi la deposita sul nastro sotto, se c\'è spazio, altrimenti la appoggia lì. Va vincolata a un asse o a un cilindro.',
+    fields: [['cmd', 'tag', 'Comando chiusura (attuatore)'], ['invert', 'bool', 'Comando invertito'], ['time_s', 'num', 'Tempo di chiusura (s)', '0,3'],
+      ['fb_ext', 'stag', 'Chiusa (sensore)'], ['fb_ret', 'stag', 'Aperta (sensore)'], ['tag', 'stag', 'Pezzo in presa (sensore)'],
+      ['parent', 'comp:axis,cylinder,body', 'Vincolata a (segue il carro di)']],
+  },
+  body: {
+    label: 'Corpo solidale', icon: '▣', color: '#94a3b8',
+    help: 'Nessun moto proprio: se vincolato a un asse ne segue il movimento (bracci, telai, parti di robot). Serve anche da riferimento per altri vincoli.',
+    fields: [['parent', 'comp:axis,cylinder,body', 'Vincolato a (segue il carro di)']],
   },
   photocell: {
     label: 'Fotocellula', icon: '⦿', color: '#f59e0b',
@@ -107,6 +164,12 @@ export const KINDS = {
     fields: [['run', 'tag', 'Marcia (attuatore)'], ['speed_sp', 'tag', 'Setpoint velocità (attuatore)'], ['sp_max', 'num', 'Valore setpoint = 100 %', '100'],
       ['head_m', 'num', 'Prevalenza a portata nulla (m)', '20'], ['q_max', 'num', 'Portata massima (m³/h)', '10'], ['fb_run', 'stag', 'In marcia (sensore)']],
   },
+  instrument: {
+    label: 'Strumento di misura', icon: '◎', color: '#22d3ee', fluid: true,
+    help: 'Trasmettitore: scrive sul tag la grandezza del componente misurato (serbatoio: livello %, temperatura, pressione, volume; tubazione: portata m³/h, pressione, temperatura).',
+    fields: [['on', 'comp:tank,pipe,junction,supply', 'Componente misurato'], ['measure', 'select:level=livello %,temp=temperatura °C,pressure=pressione bar,flow=portata m³/h,volume=volume m³', 'Grandezza'],
+      ['tag', 'stag', 'Misura (sensore)'], ['scale', 'num', 'Scala (moltiplica la misura)', '1']],
+  },
   pipe: {
     label: 'Tubazione', icon: '═', color: '#60a5fa', fluid: true,
     help: 'Ramo da un nodo a un altro (serbatoio, alimentazione, scarico, giunzione), con valvole e al più una pompa in serie. Disegnala con un componente Linea: nel runtime il tubo si anima quando c\'è portata.',
@@ -130,18 +193,37 @@ export const KINDS = {
 
 /** Asse del componente: inizio, direzione, lunghezza in px. */
 export function axis(c) {
-  const left = c.props?.direction === 'left';
+  // senso: direzione del nastro grafico, inversione fisica, specchiatura (tratti dritti)
+  const left = (c.props?.direction === 'left') !== !!c.physics?.reverse !== (!!c.flip && !c.physics?.arc);
   const a = ((+c.rotation || 0) + (left ? 180 : 0)) * Math.PI / 180;
   const ux = Math.cos(a), uy = Math.sin(a), w = +c.w || 100, h = +c.h || 40;
   const cx = (+c.x || 0) + w / 2, cy = (+c.y || 0) + h / 2;
   return { x0: cx - ux * w / 2, y0: cy - uy * w / 2, x1: cx + ux * w / 2, y1: cy + uy * w / 2, ux, uy, w, h, cx, cy, deg: a * 180 / Math.PI };
 }
 
+/** Curva: arco nella vista (centro, raggio px, angolo iniziale e ampiezza in radianti), come nel motore fisico. */
+export function arcGeo(c) {
+  const ad = c.physics?.arc;
+  if (!ad || !(+ad.r > 0) || !+ad.sweep) return null;
+  let { cx: ncx = 0, cy: ncy = 0, r, a0 = 0, sweep } = ad;
+  if (c.flip) { ncx = 1 - ncx; a0 = 180 - a0; sweep = -sweep; }
+  const x = +c.x || 0, y = +c.y || 0, w = +c.w || 100, h = +c.h || 40, rot = +c.rotation || 0;
+  const bx = x + w / 2, by = y + h / 2, lx = x + ncx * w, ly = y + ncy * h;
+  const sn = Math.sin(rot * Math.PI / 180), cs = Math.cos(rot * Math.PI / 180);
+  const ax = bx + (lx - bx) * cs - (ly - by) * sn, ay = by + (lx - bx) * sn + (ly - by) * cs;
+  let A0 = (a0 + rot) * Math.PI / 180, SW = sweep * Math.PI / 180;
+  if ((c.props?.direction === 'left') !== !!c.physics?.reverse) { A0 += SW; SW = -SW; }
+  const R = r * w;
+  const pt = (f) => [ax + R * Math.cos(A0 + SW * f), ay + R * Math.sin(A0 + SW * f)];
+  return { cx: ax, cy: ay, r: R, a0: A0, sw: SW, len: R * Math.abs(SW), pt };
+}
+
 /** Scala della vista (mm per px) e px per metro di un nastro. */
 export const viewScale = (view, def = 10) => +(view?.physics?.scale_mm) || def;
 export function convPpm(c, view, def) {
   const len = +c.physics?.length_m;
-  return len > 0 ? (+c.w || 100) / len : 1000 / viewScale(view, def);
+  const ag = arcGeo(c);
+  return len > 0 ? (ag ? ag.len : (+c.w || 100)) / len : 1000 / viewScale(view, def);
 }
 
 /** Nastro su cui è montato un componente (esplicito o il più vicino), e posizione in m. */
@@ -194,11 +276,66 @@ export function physOverlay(view, def = 10) {
   for (const c of comps) {
     const p = c.physics, k = KINDS[p.kind];
     if (!k) continue;
+    const ag = (p.kind === 'conveyor' || p.kind === 'turntable') ? arcGeo(c) : null;
+    if (ag) {
+      const ppm = convPpm(c, view, def), [x0, y0] = ag.pt(0), [x1, y1] = ag.pt(1), [xm, ym] = ag.pt(0.5);
+      const large = Math.abs(ag.sw) > Math.PI ? 1 : 0, sweepf = ag.sw > 0 ? 1 : 0;
+      h += `<path d="M${x0} ${y0} A${ag.r} ${ag.r} 0 ${large} ${sweepf} ${x1} ${y1}" fill="none" stroke="${k.color}" stroke-width="3" marker-end="url(#phArr)" opacity=".9"/>
+        <text x="${xm}" y="${ym - 8}" fill="${k.color}" font-size="11" text-anchor="middle">${(ag.len / ppm).toFixed(2)} m${p.run || p.gravity ? '' : ' · ⚠ marcia?'}</text>`;
+      if (p.next) h += link(x1, y1, byId[p.next], '', p.next);
+      else if (p.sink) h += `<text x="${x1 + 4}" y="${y1 + 4}" fill="#94a3b8" font-size="14">⊖</text>`;
+      continue;
+    }
+    if (p.kind === 'turntable') {
+      const a = axis(c);
+      h += `<circle cx="${a.cx}" cy="${a.cy}" r="${Math.min(a.w, a.h) / 2}" fill="none" stroke="${k.color}" stroke-width="2" stroke-dasharray="5 3"/>
+        <line x1="${a.x0}" y1="${a.y0}" x2="${a.x1}" y2="${a.y1}" stroke="${k.color}" stroke-width="2.5" marker-end="url(#phArr)"/>`;
+      for (const o of p.outputs || []) h += link(a.cx, a.cy, byId[o.next], `${o.value} · ${o.angle ?? 0}°`, o.next);
+      continue;
+    }
+    if (['axis', 'cylinder', 'body', 'gripper'].includes(p.kind)) {
+      const a = axis(c);
+      if (p.kind === 'axis' && p.axis !== 'rotary' && p.axis !== 'xy' || p.kind === 'cylinder') {
+        const d = ((+c.rotation || 0) + (+p.dir_deg || 0)) * Math.PI / 180, L = a.w / 2;
+        h += `<line x1="${a.cx - Math.cos(d) * L}" y1="${a.cy - Math.sin(d) * L}" x2="${a.cx + Math.cos(d) * L}" y2="${a.cy + Math.sin(d) * L}" stroke="${k.color}" stroke-width="2.5" marker-end="url(#phArr)" opacity=".9"/>`;
+      } else if (p.axis === 'rotary') {
+        const r = Math.min(a.w, a.h) / 2 + 4;
+        h += `<path d="M${a.cx + r} ${a.cy} A${r} ${r} 0 1 1 ${a.cx} ${a.cy - r}" fill="none" stroke="${k.color}" stroke-width="2" marker-end="url(#phArr)"/>`;
+      } else if (p.axis === 'xy') {
+        h += `<path d="M${a.cx - 14} ${a.cy} H${a.cx + 14} M${a.cx} ${a.cy - 14} V${a.cy + 14}" stroke="${k.color}" stroke-width="2"/>`;
+      } else if (p.kind === 'gripper') {
+        h += `<circle cx="${a.cx}" cy="${a.cy}" r="5" fill="none" stroke="${k.color}" stroke-width="2"/><circle cx="${a.cx}" cy="${a.cy}" r="1.5" fill="${k.color}"/>`;
+      }
+      h += `<text x="${a.cx}" y="${a.cy - a.h / 2 - 6}" fill="${k.color}" font-size="10" text-anchor="middle">${k.icon} ${esc(c.name || c.id)}</text>`;
+      const par = byId[p.parent];
+      if (par) {
+        const b = axis(par);
+        h += `<line x1="${a.cx}" y1="${a.cy}" x2="${b.cx}" y2="${b.cy}" stroke="#a3e635" stroke-width="1.5" stroke-dasharray="2 3"/><circle cx="${b.cx}" cy="${b.cy}" r="3" fill="#a3e635"/>`;
+      } else if (p.parent) h += `<text x="${a.cx}" y="${a.cy + a.h / 2 + 12}" fill="#ef4444" font-size="10" text-anchor="middle">⚠ vincolo ${esc(p.parent)}?</text>`;
+      continue;
+    }
+    if (p.kind === 'instrument') {
+      const a = axis(c), t = byId[p.on];
+      if (t) { const b = axis(t); h += `<line x1="${a.cx}" y1="${a.cy}" x2="${b.cx}" y2="${b.cy}" stroke="${k.color}" stroke-width="1.2" stroke-dasharray="3 3"/>`; }
+      h += `<text x="${a.cx}" y="${a.cy - a.h / 2 - 6}" fill="${k.color}" font-size="10" text-anchor="middle">◎ ${esc(p.measure || 'level')}${t ? '' : ' · ⚠ componente?'}</text>`;
+      continue;
+    }
     if (p.kind === 'conveyor') {
       const a = axis(c), ppm = convPpm(c, view, def), len = (a.w / ppm);
       h += `<line x1="${a.x0}" y1="${a.y0}" x2="${a.x1}" y2="${a.y1}" stroke="${k.color}" stroke-width="3" marker-end="url(#phArr)" opacity=".9"/>
         <text x="${a.cx}" y="${a.cy + a.h / 2 + 13}" fill="${k.color}" font-size="11" text-anchor="middle" transform="rotate(${((a.deg % 360) + 360) % 360 > 90 && ((a.deg % 360) + 360) % 360 < 270 ? a.deg + 180 : a.deg} ${a.cx} ${a.cy})">${len.toFixed(2)} m · ${(+p.speed || 0.5)} m/s${p.run ? ' · ' + esc(p.run) : ' · ⚠ marcia?'}</text>`;
-      if (p.next) h += link(a.x1, a.y1, byId[p.next], '', p.next);
+      const nx = byId[p.next];
+      if (nx && nx.physics?.kind === 'conveyor' && !arcGeo(nx)) {
+        // immissione a metà del successivo: punto esplicito o dal disegno (fine sul fianco)
+        const b = axis(nx), bppm = convPpm(nx, view, def);
+        let jm = +p.join_at_m;
+        if (!(jm > 0)) { const s = (a.x1 - b.x0) * b.ux + (a.y1 - b.y0) * b.uy, d = Math.abs(-(a.x1 - b.x0) * b.uy + (a.y1 - b.y0) * b.ux); if (d <= b.h / 2 + 12 && s / bppm > 0.3) jm = s / bppm; }
+        if (jm > 0) {
+          const jx = b.x0 + b.ux * jm * bppm, jy = b.y0 + b.uy * jm * bppm;
+          h += `<line x1="${a.x1}" y1="${a.y1}" x2="${jx}" y2="${jy}" stroke="#e879f9" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#phLink)"/>
+            <circle cx="${jx}" cy="${jy}" r="5" fill="none" stroke="#e879f9" stroke-width="2"/><text x="${jx + 7}" y="${jy - 7}" fill="#e879f9" font-size="11" font-weight="600">⤵ ${jm.toFixed(2)} m</text>`;
+        } else h += link(a.x1, a.y1, nx, '', p.next);
+      } else if (p.next) h += link(a.x1, a.y1, byId[p.next], '', p.next);
       else if (p.sink) h += `<text x="${a.x1 + 4}" y="${a.y1 + 4}" fill="#94a3b8" font-size="14">⊖</text>`;
     } else if (p.kind === 'diverter') {
       const a = axis(c);
@@ -220,7 +357,8 @@ export function physOverlay(view, def = 10) {
       } else {
         h += `<line x1="${m.x - nx}" y1="${m.y - ny}" x2="${m.x + nx}" y2="${m.y + ny}" stroke="${k.color}" stroke-width="3"/>
           <line x1="${a.cx}" y1="${a.cy}" x2="${m.x}" y2="${m.y}" stroke="${k.color}" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>
-          <text x="${m.x + nx + 3}" y="${m.y + ny + 11}" fill="${k.color}" font-size="10">${k.icon} ${m.at.toFixed(2)} m</text>`;
+          <text x="${m.x + nx + 3}" y="${m.y + ny + 11}" fill="${k.color}" font-size="10">${k.icon} ${m.at.toFixed(2)} m${p.kind === 'transfer' && p.mode === 'rotate' ? ' ⟲' : ''}</text>`;
+        if ((p.kind === 'transfer' || p.kind === 'pusher') && p.next) h += link(m.x, m.y, byId[p.next], '', p.next);
       }
     }
   }
@@ -292,7 +430,8 @@ function fluidMark(c, p, k, byId) {
 
 /** Livello delle unità di carico in movimento sopra una vista (runtime). */
 export class PhysLayer {
-  constructor(svg) {
+  constructor(svg, renderer = null) {
+    this.renderer = renderer;
     this.g = document.createElementNS(NS, 'g');
     this.g.setAttribute('class', 'phys-items');
     this.g.style.pointerEvents = 'none';
@@ -320,7 +459,50 @@ export class PhysLayer {
     }
     for (const [id, el] of this.els) if (!seen.has(id)) { el.remove(); this.els.delete(id); }
   }
-  clear() { this.set([]); this.flows([]); this.cranes([]); }
+  clear() { this.set([]); this.flows([]); this.cranes([]); this.mech({}); }
+
+  /**
+   * Meccanismi e stati dei componenti: d.mech[vista] = [id, a,b,c,d,e,f, tipo, valore] (posa e carro/rotore/ganasce),
+   * d.tables[vista] = [id, angolo], d.acts[vista] = [id, corsa 0..1], d.rev[vista] = [id] (nastri in marcia indietro).
+   */
+  mech(d, view) {
+    const host = this.g.ownerSVGElement || this.g.parentNode;
+    const r = this.renderer;
+    const el = (id) => host.querySelector(`g[data-id="${CSS.escape(String(id))}"]`);
+    const local = (g, part) => {
+      // fattore px → unità del simbolo (svg annidato con viewBox)
+      const svg = part.ownerSVGElement;
+      const vb = svg?.viewBox?.baseVal, wpx = +svg?.getAttribute('width');
+      return vb && wpx ? vb.width / wpx : 1;
+    };
+    const seen = new Set();
+    for (const [id, a, b, c, dd, e, f, kind, val] of d.mech?.[view] || []) {
+      seen.add(id);
+      const ident = a === 1 && b === 0 && c === 0 && dd === 1 && e === 0 && f === 0;
+      r?.setPose(id, ident ? '' : `matrix(${a} ${b} ${c} ${dd} ${e} ${f}) `);
+      const g = el(id);
+      if (!g) continue;
+      if (kind === 'lin') g.querySelectorAll('[data-el="carriage"], [data-axis]').forEach((p) => p.setAttribute('transform', p.dataset.axis === 'y' ? `translate(0 ${val * local(g, p)})` : `translate(${val * local(g, p)} 0)`));
+      else if (kind === 'rot') g.querySelectorAll('[data-el="rotor"]').forEach((p) => { const pv = (p.getAttribute('data-pivot') || '0 0'); p.setAttribute('transform', `rotate(${val} ${pv})`); });
+      else if (kind === 'grip') g.querySelectorAll('[data-grip]').forEach((p) => p.setAttribute('transform', `translate(${val * 6 * +p.dataset.grip} 0)`));
+    }
+    for (const id of this.posed || []) if (!seen.has(id)) r?.setPose(id, '');
+    this.posed = seen;
+    for (const [id, ang] of d.tables?.[view] || []) {
+      el(id)?.querySelectorAll('[data-el="table"], [data-el="deck"]').forEach((p) => p.setAttribute('transform', `rotate(${ang} ${p.getAttribute('data-pivot') || '0 0'})`));
+    }
+    const acts = new Map((d.acts?.[view] || []).map(([id, v]) => [id, v]));
+    for (const g of host.querySelectorAll('g.phys-act')) if (!acts.has(g.dataset.id)) g.classList.remove('phys-act');
+    for (const [id, v] of acts) {
+      const g = el(id);
+      if (!g) continue;
+      g.classList.toggle('phys-act', v > 0.5);
+      g.querySelectorAll('[data-stroke]').forEach((p) => p.setAttribute('transform', p.dataset.axis === 'x' ? `translate(${v * +p.dataset.stroke} 0)` : `translate(0 ${v * +p.dataset.stroke})`));
+    }
+    const rev = new Set(d.rev?.[view] || []);
+    for (const g of host.querySelectorAll('g.phys-rev')) if (!rev.has(g.dataset.id)) g.classList.remove('phys-rev');
+    for (const id of rev) el(id)?.classList.add('phys-rev');
+  }
 
   /** Trasloelevatori: scaffale (statico, con occupazione se tracciata), colonna, carro, carico, forche. */
   cranes(list) {

@@ -78,13 +78,13 @@ async function showView(id) {
   });
   renderer.load(current);
   // unità di carico della simulazione fisica sopra la vista
-  if (current.components.some((c) => c.physics?.kind)) { physLayer = new PhysLayer(page.querySelector('svg')); physView = id; }
+  if (current.components.some((c) => c.physics?.kind)) { physLayer = new PhysLayer(page.querySelector('svg'), renderer); physView = id; }
 }
 
 /** Fotogrammi della simulazione fisica: unità sulla vista corrente e indicatore in testata. */
 live.on('physics', (d) => {
   setSimBadge(d.running);
-  if (physLayer) { physLayer.set(d.running ? d.views?.[physView] || [] : []); physLayer.flows(d.running ? d.flows?.[physView] || [] : []); physLayer.cranes(d.running ? d.cranes?.[physView] || [] : []); }
+  if (physLayer) { physLayer.set(d.running ? d.views?.[physView] || [] : []); physLayer.flows(d.running ? d.flows?.[physView] || [] : []); physLayer.cranes(d.running ? d.cranes?.[physView] || [] : []); physLayer.mech(d.running ? d : {}, physView); }
 });
 function setSimBadge(on) {
 

@@ -726,7 +726,8 @@ export class ViewRenderer {
         wh: this.opts.api ? (key, url) => whFetch(this.opts.api, key, url) : null,
       }) +
         (bad ? `<rect x="-3" y="-3" width="${w + 6}" height="${h + 6}" fill="none" stroke="#f59e0b" stroke-dasharray="3 3" class="badq"/>` : '');
-      const transform = `translate(${num(c.x)} ${num(c.y)})${c.rotation ? ` rotate(${num(c.rotation)} ${w / 2} ${h / 2})` : ''}`;
+      // specchiatura orizzontale (senso di marcia / curva destra ↔ sinistra)
+      const transform = `translate(${num(c.x)} ${num(c.y)})${c.rotation ? ` rotate(${num(c.rotation)} ${w / 2} ${h / 2})` : ''}${c.flip ? ` translate(${w} 0) scale(-1 1)` : ''}`;
       const key = inner + transform + props.visible + props.opacity + JSON.stringify(props.elements || '') + props.tooltip;
       if (c.type === 'trend') this.live.watchHistory?.(props.tags.split(',').map((t) => t.trim()).filter(Boolean));
       if (!force && this.cache.get(c.id) === key) {
@@ -734,7 +735,9 @@ export class ViewRenderer {
         return;
       }
       this.cache.set(c.id, key);
-      g.setAttribute('transform', transform);
+      g.dataset.base = transform;
+      g.setAttribute('transform', (this.poses?.get(c.id) || '') + transform);
+      g.classList.toggle('flipx', !!c.flip);
       g.style.display = bool(props.visible) || props.visible === undefined ? '' : 'none';
       if (this.opts.design && !bool(props.visible)) { g.style.display = ''; g.setAttribute('opacity', 0.3); } else g.setAttribute('opacity', num(props.opacity, 1));
       g.classList.toggle('clickable', !!c.events?.onClick?.actions?.length);
@@ -746,6 +749,15 @@ export class ViewRenderer {
     for (const g of [...this.layer.children]) {
       if (!seen.has(g.dataset.id)) { g.remove(); this.cache.delete(g.dataset.id); this.children.delete(g.dataset.id); }
     }
+  }
+
+  /** Posa imposta dalla simulazione fisica (componente vincolato a un asse): trasformazione aggiuntiva. */
+  setPose(id, t) {
+    this.poses ||= new Map();
+    if ((this.poses.get(id) || '') === (t || '')) return;
+    if (t) this.poses.set(id, t); else this.poses.delete(id);
+    const g = this.layer.querySelector(`g[data-id="${CSS.escape(id)}"]`);
+    if (g && g.parentNode === this.layer) g.setAttribute('transform', (t || '') + (g.dataset.base || g.getAttribute('transform') || ''));
   }
 
   /** Vista incorporata: crea/aggiorna il renderer figlio passando i parametri. */

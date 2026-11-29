@@ -221,3 +221,5 @@ details.phys > summary { cursor: pointer; font-weight: 600; padding: 3px 0; }
 details.phys .badge { font-size: 11px; padding: 1px 6px; border-radius: 8px; }
 .err-box { border: 1px solid var(--alarm, #ef4444); border-radius: 6px; padding: 6px 10px; background: #ef44440f; }
 .err-box ul { margin: 4px 0 0 16px; padding: 0; }
+.symgrid .si { position: relative; } .symgrid .si-phys { position: absolute; top: 3px; right: 6px; font-size: 11px; color: #22d3ee; }
+.dirbox { border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); margin: 6px 0; padding: 4px 0; }

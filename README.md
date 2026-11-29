@@ -39,7 +39,7 @@ Warehouse Control System con funzioni SCADA. Il core è in **Rust**, le regole s
   - **ordini di prelievo FIFO** con avanzamento e mancanze;
   - **riorganizzazione (defrag)** automatica nei tempi morti, con simulazione del piano e indici di frammentazione;
   - **KPI dei trasli**: utilizzo, disponibilità, missioni/h, ciclo medio, cicli doppi.
-- **Libreria standard** (`stdlib/`, parte dello SCADA e indipendente dal progetto): 74 simboli in 3 menu (Intralogistica, Macchine, Processo), 28 UDT standard per famiglia e **un faceplate per ogni simbolo**.
+- **Libreria standard** (`stdlib/`, parte dello SCADA e indipendente dal progetto): 91 simboli in 24 categorie per tipo di oggetto (nastri, rulliere, curve, pop-up, tavole rotanti, spintori, robot e assi, valvole, sensori…), ognuno con fisica predefinita, 36 UDT standard e **un faceplate per ogni simbolo**.
 - **Login, ruoli e permessi** configurabili dal Designer:
   - 12 permessi per runtime, WCS, Designer e amministrazione;
   - ruoli per vista (accesso e comandi), per tag e UDT (scrittura) e per singola azione;
@@ -552,6 +552,8 @@ API:
 - `GET /api/physics` (stato, modello, errori, unità);
 - `POST /api/physics/{start|stop|pause|resume|reset|speed}`;
 - `POST /api/physics/inject {action, key|item, …}`.
+
+**Elementi fisici** (oltre a nastri, sensori, deviatori, fluidi e trasli): curve (arco percorso dalle unità), immissione a metà nastro per i merge (*Immissione sul successivo a*, o dal disegno), nastri reversibili e a gravità, sosta di lavorazione delle macchine, pop-up di trasferimento e di rotazione, spintori, tavole rotanti, strumenti di misura, e per i robot assi lineari/rotativi/XY, cilindri, pinze e corpi **vincolabili** tra loro (catene cinematiche: pick & place, SCARA, navette). Ogni simbolo della libreria ha una fisica predefinita con i tag `{device}.…`.
 
 ## Tema chiaro e scuro
 

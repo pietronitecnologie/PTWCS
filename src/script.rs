@@ -53,6 +53,8 @@ pub struct ScriptHost {
     worker: Mutex<Option<Worker>>,
     next_id: AtomicU64,
     status: std::sync::RwLock<ScriptStatus>,
+    /// Ultimo errore registrato per funzione (testo, istante): stessi errori al massimo 1/min nel log.
+    logged: std::sync::Mutex<std::collections::HashMap<String, (String, std::time::Instant)>>,
 }
 
 impl ScriptHost {
@@ -61,7 +63,7 @@ impl ScriptHost {
             module: module.as_ref().map(|p| p.display().to_string()).unwrap_or_default(),
             ..Default::default()
         };
-        Arc::new(Self { python, module, worker: Mutex::new(None), next_id: AtomicU64::new(1), status: status.into() })
+        Arc::new(Self { python, module, worker: Mutex::new(None), next_id: AtomicU64::new(1), status: status.into(), logged: Default::default() })
     }
 
     pub fn status(&self) -> ScriptStatus {
@@ -152,7 +154,13 @@ impl ScriptHost {
             })
         } else {
             if let Some(t) = msg["trace"].as_str() {
-                tracing::warn!(target: "script", "{t}");
+                let err = msg["error"].as_str().unwrap_or_default().to_string();
+                let mut lg = self.logged.lock().unwrap();
+                let again = lg.get(func).is_some_and(|(e, at)| *e == err && at.elapsed() < Duration::from_secs(60));
+                if !again {
+                    lg.insert(func.to_string(), (err, std::time::Instant::now()));
+                    tracing::warn!(target: "script", "{func}: {t}(stesso errore non ripetuto per 60 s)");
+                }
             }
             Err(anyhow!("{}", msg["error"].as_str().unwrap_or("errore script")))
         }

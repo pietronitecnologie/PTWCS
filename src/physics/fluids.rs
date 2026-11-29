@@ -674,6 +674,44 @@ impl Fluids {
     }
 
     /// Ramificazioni con flusso, per vista: [id componente, portata m³/h].
+    /// Grandezza misurata da uno strumento: livello % / temperatura °C / pressione bar di un
+    /// serbatoio, portata m³/h di una tubazione, pressione bar di una giunzione o alimentazione.
+    pub(super) fn measure(&self, key: &str, what: &str) -> Option<f64> {
+        if let Some(i) = self.tanks.iter().position(|t| t.key == key) {
+            let t = &self.tanks[i];
+            return match what {
+                "level" | "" => Some(t.v / t.vol * 100.0),
+                "temp" => Some(t.t),
+                "pressure" => Some(self.node_p(Node::Tank(i))),
+                "volume" => Some(t.v),
+                _ => None,
+            };
+        }
+        if let Some(p) = self.pipes.iter().find(|p| p.key == key) {
+            return match what {
+                "flow" | "" => Some(p.q),
+                "pressure" => Some(self.node_p(p.from)),
+                "temp" => Some(match p.from {
+                    Node::Tank(i) => self.tanks[i].t,
+                    Node::Supply(i) => self.supplies[i].t,
+                    _ => self.amb,
+                }),
+                _ => None,
+            };
+        }
+        if let Some(j) = self.juncs.iter().find(|j| j.key == key) {
+            return (what == "pressure" || what.is_empty()).then_some(j.p);
+        }
+        if let Some(s) = self.supplies.iter().find(|s| s.key == key) {
+            return match what {
+                "pressure" | "" => Some(s.p),
+                "temp" => Some(s.t),
+                _ => None,
+            };
+        }
+        None
+    }
+
     pub(super) fn flows(&self, views: &mut BTreeMap<String, Vec<J>>) {
         for p in self.pipes.iter().filter(|p| p.q.abs() > 0.01) {
             views.entry(p.view.clone()).or_default().push(json!([p.id, (p.q * 100.0).round() / 100.0]));

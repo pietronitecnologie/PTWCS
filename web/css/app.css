@@ -406,3 +406,9 @@ g.phys-flow > line { stroke-dasharray: 10 8; animation: flow 0.6s linear infinit
 .snap-hint circle { fill: none; stroke: #f472b6; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .snap-hint circle + circle { fill: #f472b6; }
 .snap-hint text, .len-hint { fill: #f472b6; font-weight: 700; paint-order: stroke; stroke: #0b1220; stroke-width: 3px; }
+/* specchiatura: i testi restano leggibili */
+g.flipx text { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
+/* simulazione: nastro in marcia indietro (flussi e frecce invertiti), modulo alzato */
+g.phys-rev .flow, g.phys-rev .sym-flow, g.phys-rev [data-el="flow"] { animation-direction: reverse !important; }
+g.phys-rev [data-el="dir"] { transform: rotate(180deg); transform-box: fill-box; transform-origin: center; }
+g.phys-act [data-el="up"] { display: inline !important; }

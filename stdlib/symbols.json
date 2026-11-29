@@ -1,7 +1,7 @@
 {
  "conv_telescopic": {
   "title": "Nastro telescopico (carico camion)",
-  "category": "Intralogistica/Nastri e rulliere",
+  "category": "Nastri",
   "udt": "Trasporto",
   "faceplate": "fp_conv_telescopic",
   "bindings": {
@@ -34,11 +34,15 @@
   "native": [
    125,
    34
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "conv_merge": {
   "title": "Confluenza 45°",
-  "category": "Intralogistica/Curve e confluenze",
+  "category": "Curve e confluenze",
   "udt": "Trasporto",
   "faceplate": "fp_conv_merge",
   "bindings": {
@@ -83,11 +87,15 @@
   "native": [
    130,
    72
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "conv_spiral": {
   "title": "Spirale (vista in pianta)",
-  "category": "Intralogistica/Curve e confluenze",
+  "category": "Curve e confluenze",
   "udt": "Trasporto",
   "faceplate": "fp_conv_spiral",
   "bindings": {
@@ -116,11 +124,15 @@
   "native": [
    120,
    120
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "div_swing": {
   "title": "Deviatore a paletta",
-  "category": "Intralogistica/Deviatori e trasferimenti",
+  "category": "Deviatori e pop-up",
   "udt": "Deviatore",
   "faceplate": "fp_div_swing",
   "bindings": {
@@ -171,11 +183,26 @@
   "native": [
    106,
    69
-  ]
+  ],
+  "physics": {
+   "kind": "diverter",
+   "position": "{device}.Cmd_Pos",
+   "switch_s": 0.4,
+   "outputs": [
+    {
+     "value": "0",
+     "next": ""
+    },
+    {
+     "value": "1",
+     "next": ""
+    }
+   ]
+  }
  },
  "div_pusher": {
   "title": "Deviatore a spintore",
-  "category": "Intralogistica/Deviatori e trasferimenti",
+  "category": "Spintori",
   "udt": "Deviatore",
   "faceplate": "fp_div_pusher",
   "bindings": {
@@ -214,11 +241,16 @@
   "native": [
    100,
    69
-  ]
+  ],
+  "physics": {
+   "kind": "pusher",
+   "cmd": "{device}.Cmd_Pos",
+   "time_s": 0.3
+  }
  },
  "div_popup": {
   "title": "Deviatore a ruote pop-up",
-  "category": "Intralogistica/Deviatori e trasferimenti",
+  "category": "Deviatori e pop-up",
   "udt": "Deviatore",
   "faceplate": "fp_div_popup",
   "bindings": {
@@ -261,11 +293,19 @@
   "native": [
    30,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "transfer",
+   "mode": "divert",
+   "cmd": "{device}.Cmd_Pos",
+   "turn_item": true,
+   "time_s": 0.2,
+   "transfer_s": 0.4
+  }
  },
  "div_transfer": {
   "title": "Trasferitore a catene 90°",
-  "category": "Intralogistica/Deviatori e trasferimenti",
+  "category": "Deviatori e pop-up",
   "udt": "Deviatore",
   "faceplate": "fp_div_transfer",
   "bindings": {
@@ -320,11 +360,18 @@
   "native": [
    30,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "transfer",
+   "mode": "divert",
+   "cmd": "{device}.Cmd_Pos",
+   "time_s": 0.4,
+   "transfer_s": 0.8
+  }
  },
  "div_turntable": {
   "title": "Tavola rotante",
-  "category": "Intralogistica/Deviatori e trasferimenti",
+  "category": "Tavole rotanti",
   "udt": "Deviatore",
   "faceplate": "fp_div_turntable",
   "bindings": {
@@ -353,11 +400,29 @@
   "native": [
    42,
    42
-  ]
+  ],
+  "physics": {
+   "kind": "turntable",
+   "run": "{device}.Run",
+   "position": "{device}.Cmd_Pos",
+   "switch_s": 1.5,
+   "outputs": [
+    {
+     "value": "1",
+     "next": "",
+     "angle": 0
+    },
+    {
+     "value": "2",
+     "next": "",
+     "angle": 90
+    }
+   ]
+  }
  },
  "sort_chute": {
   "title": "Scivolo / baia di uscita",
-  "category": "Intralogistica/Sorter",
+  "category": "Sorter e scivoli",
   "udt": "Scivolo",
   "faceplate": "fp_sort_chute",
   "bindings": {
@@ -396,11 +461,14 @@
   "native": [
    40,
    75
-  ]
+  ],
+  "physics": {
+   "kind": "sink"
+  }
  },
  "sort_induct": {
   "title": "Stazione di induzione",
-  "category": "Intralogistica/Sorter",
+  "category": "Nastri",
   "udt": "Trasporto",
   "faceplate": "fp_sort_induct",
   "bindings": {
@@ -433,11 +501,15 @@
   "native": [
    144,
    81
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "lift_vertical": {
   "title": "Elevatore verticale (vista laterale)",
-  "category": "Intralogistica/Elevatori e lift",
+  "category": "Elevatori e lift",
   "udt": "Elevatore",
   "faceplate": "fp_lift_vertical",
   "bindings": {
@@ -480,11 +552,19 @@
   "native": [
    84,
    111
-  ]
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "linear",
+   "dir_deg": -90,
+   "target": "",
+   "vmax": 1.0,
+   "acc": 1.0
+  }
  },
  "lift_platform": {
   "title": "Lift (vista in pianta)",
-  "category": "Intralogistica/Elevatori e lift",
+  "category": "Elevatori e lift",
   "udt": "Elevatore",
   "faceplate": "fp_lift_platform",
   "bindings": {
@@ -521,11 +601,15 @@
   "native": [
    40,
    40
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "door_rapid": {
   "title": "Porta rapida avvolgibile",
-  "category": "Intralogistica/Porte",
+  "category": "Porte",
   "udt": "Porta",
   "faceplate": "fp_door_rapid",
   "bindings": {
@@ -568,11 +652,16 @@
   "native": [
    56,
    60
-  ]
+  ],
+  "physics": {
+   "kind": "cylinder",
+   "cmd": "{device}.Cmd_Open",
+   "time_s": 2.0
+  }
  },
  "door_fire": {
   "title": "Porta tagliafuoco scorrevole (pianta)",
-  "category": "Intralogistica/Porte",
+  "category": "Porte",
   "udt": "Porta",
   "faceplate": "fp_door_fire",
   "bindings": {
@@ -597,11 +686,16 @@
   "native": [
    99,
    27
-  ]
+  ],
+  "physics": {
+   "kind": "cylinder",
+   "cmd": "{device}.Cmd_Open",
+   "time_s": 2.0
+  }
  },
  "door_dock": {
   "title": "Baia di carico con portone sezionale",
-  "category": "Intralogistica/Porte",
+  "category": "Porte",
   "udt": "Porta",
   "faceplate": "fp_door_dock",
   "bindings": {
@@ -654,11 +748,16 @@
   "native": [
    75,
    80
-  ]
+  ],
+  "physics": {
+   "kind": "cylinder",
+   "cmd": "{device}.Cmd_Open",
+   "time_s": 2.0
+  }
  },
  "asrs_rack": {
   "title": "Scaffalatura porta-pallet (fronte)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "Scaffale",
   "faceplate": "fp_asrs_rack",
   "bindings": {
@@ -737,11 +836,14 @@
   "native": [
    168,
    134
-  ]
+  ],
+  "physics": {
+   "kind": "body"
+  }
  },
  "asrs_crane": {
   "title": "Traslo (fronte)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "Traslo",
   "faceplate": "fp_asrs_crane",
   "bindings": {
@@ -778,11 +880,14 @@
   "native": [
    58,
    166
-  ]
+  ],
+  "physics": {
+   "kind": "crane"
+  }
  },
  "asrs_crane_mast": {
   "title": "Traslo (fronte, solo colonna – da sovrapporre al prospetto)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "Traslo",
   "faceplate": "fp_asrs_crane_mast",
   "bindings": {
@@ -819,11 +924,14 @@
   "native": [
    58,
    166
-  ]
+  ],
+  "physics": {
+   "kind": "crane"
+  }
  },
  "asrs_aisle": {
   "title": "Corsia magazzino con traslo (pianta)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "Traslo",
   "faceplate": "fp_asrs_aisle",
   "bindings": {
@@ -848,11 +956,14 @@
   "native": [
    260,
    110
-  ]
+  ],
+  "physics": {
+   "kind": "crane"
+  }
  },
  "asrs_crane_mast2": {
   "title": "Traslo a doppia UdC (fronte, solo colonna)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "TrasloDoppio",
   "faceplate": "fp_asrs_crane_mast2",
   "bindings": {
@@ -897,11 +1008,14 @@
   "native": [
    91,
    166
-  ]
+  ],
+  "physics": {
+   "kind": "crane"
+  }
  },
  "asrs_shuttle": {
   "title": "Shuttle (pianta)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "Veicolo",
   "faceplate": "fp_asrs_shuttle",
   "bindings": {
@@ -962,11 +1076,17 @@
   "native": [
    61,
    35
-  ]
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "xy",
+   "vmax": 1.5,
+   "acc": 1.0
+  }
  },
  "asrs_vlm": {
   "title": "Magazzino verticale a vassoi (VLM)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "VLM",
   "faceplate": "fp_asrs_vlm",
   "bindings": {
@@ -995,11 +1115,14 @@
   "native": [
    55,
    100
-  ]
+  ],
+  "physics": {
+   "kind": "body"
+  }
  },
  "veh_agv": {
   "title": "AGV / AMR",
-  "category": "Intralogistica/Veicoli",
+  "category": "Veicoli",
   "udt": "Veicolo",
   "faceplate": "fp_veh_agv",
   "bindings": {
@@ -1068,11 +1191,17 @@
   "native": [
    61,
    42
-  ]
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "xy",
+   "vmax": 1.5,
+   "acc": 1.0
+  }
  },
  "veh_forklift": {
   "title": "Carrello elevatore",
-  "category": "Intralogistica/Veicoli",
+  "category": "Veicoli",
   "udt": "Veicolo",
   "faceplate": "fp_veh_forklift",
   "bindings": {
@@ -1105,11 +1234,17 @@
   "native": [
    77,
    42
-  ]
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "xy",
+   "vmax": 1.5,
+   "acc": 1.0
+  }
  },
  "dev_photocell": {
   "title": "Fotocellula",
-  "category": "Intralogistica/Dispositivi di campo",
+  "category": "Sensori",
   "udt": "Sensore",
   "faceplate": "fp_dev_photocell",
   "bindings": {
@@ -1158,11 +1293,14 @@
   "native": [
    50,
    25
-  ]
+  ],
+  "physics": {
+   "kind": "photocell"
+  }
  },
  "dev_scanner": {
   "title": "Lettore barcode (pianta)",
-  "category": "Intralogistica/Dispositivi di campo",
+  "category": "Sensori",
   "udt": "Scanner",
   "faceplate": "fp_dev_scanner",
   "bindings": {
@@ -1195,11 +1333,14 @@
   "native": [
    40,
    36
-  ]
+  ],
+  "physics": {
+   "kind": "scanner"
+  }
  },
  "dev_scale": {
   "title": "Bilancia dinamica",
-  "category": "Intralogistica/Dispositivi di campo",
+  "category": "Sensori",
   "udt": "Bilancia",
   "faceplate": "fp_dev_scale",
   "bindings": {
@@ -1242,11 +1383,14 @@
   "native": [
    64,
    32
-  ]
+  ],
+  "physics": {
+   "kind": "scanner"
+  }
  },
  "dev_dimensioner": {
   "title": "Volumetro (portale)",
-  "category": "Intralogistica/Dispositivi di campo",
+  "category": "Sensori",
   "udt": "Bilancia",
   "faceplate": "fp_dev_dimensioner",
   "bindings": {
@@ -1271,11 +1415,14 @@
   "native": [
    56,
    44
-  ]
+  ],
+  "physics": {
+   "kind": "scanner"
+  }
  },
  "dev_lighttower": {
   "title": "Colonna luminosa",
-  "category": "Intralogistica/Dispositivi di campo",
+  "category": "Segnalazione e sicurezza",
   "udt": "Segnalatore",
   "faceplate": "fp_dev_lighttower",
   "bindings": {
@@ -1320,11 +1467,14 @@
   "native": [
    12,
    45
-  ]
+  ],
+  "physics": {
+   "kind": "body"
+  }
  },
  "dev_estop": {
   "title": "Pulsante di emergenza",
-  "category": "Intralogistica/Dispositivi di campo",
+  "category": "Segnalazione e sicurezza",
   "udt": "Emergenza",
   "faceplate": "fp_dev_estop",
   "bindings": {
@@ -1359,11 +1509,14 @@
   "native": [
    21,
    21
-  ]
+  ],
+  "physics": {
+   "kind": "body"
+  }
  },
  "dev_station": {
   "title": "Postazione picking",
-  "category": "Intralogistica/Dispositivi di campo",
+  "category": "Postazioni",
   "udt": "Postazione",
   "faceplate": "fp_dev_station",
   "bindings": {
@@ -1410,11 +1563,14 @@
   "native": [
    80,
    55
-  ]
+  ],
+  "physics": {
+   "kind": "sink"
+  }
  },
  "load_pallet": {
   "title": "Pallet con carico",
-  "category": "Intralogistica/Unità di carico",
+  "category": "Unità di carico",
   "udt": "UdC",
   "faceplate": "fp_load_pallet",
   "bindings": {
@@ -1435,11 +1591,15 @@
   "native": [
    30,
    25
-  ]
+  ],
+  "physics": {
+   "kind": "source",
+   "interval_min": 3
+  }
  },
  "load_carton": {
   "title": "Collo / cartone",
-  "category": "Intralogistica/Unità di carico",
+  "category": "Unità di carico",
   "udt": "UdC",
   "faceplate": "fp_load_carton",
   "bindings": {
@@ -1460,11 +1620,15 @@
   "native": [
    24,
    20
-  ]
+  ],
+  "physics": {
+   "kind": "source",
+   "interval_min": 3
+  }
  },
  "load_tote": {
   "title": "Cassetta / tote",
-  "category": "Intralogistica/Unità di carico",
+  "category": "Unità di carico",
   "udt": "UdC",
   "faceplate": "fp_load_tote",
   "bindings": {
@@ -1485,11 +1649,15 @@
   "native": [
    23,
    15
-  ]
+  ],
+  "physics": {
+   "kind": "source",
+   "interval_min": 3
+  }
  },
  "mac_palletizer": {
   "title": "Robot pallettizzatore",
-  "category": "Macchine/Fine linea",
+  "category": "Robot e assi",
   "udt": "Macchina",
   "faceplate": "fp_mac_palletizer",
   "bindings": {
@@ -1532,11 +1700,18 @@
   "native": [
    108,
    108
-  ]
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "rotary",
+   "target": "",
+   "vmax": 90,
+   "acc": 180
+  }
  },
  "mac_wrapper": {
   "title": "Avvolgitore / fasciapallet",
-  "category": "Macchine/Fine linea",
+  "category": "Macchine",
   "udt": "Macchina",
   "faceplate": "fp_mac_wrapper",
   "bindings": {
@@ -1569,11 +1744,16 @@
   "native": [
    85,
    85
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "dwell_s": 4
+  }
  },
  "mac_case_erector": {
   "title": "Formatrice cartoni",
-  "category": "Macchine/Confezionamento",
+  "category": "Macchine",
   "udt": "Macchina",
   "faceplate": "fp_mac_case_erector",
   "bindings": {
@@ -1606,11 +1786,16 @@
   "native": [
    100,
    50
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "dwell_s": 4
+  }
  },
  "mac_sealer": {
   "title": "Nastratrice",
-  "category": "Macchine/Confezionamento",
+  "category": "Macchine",
   "udt": "Macchina",
   "faceplate": "fp_mac_sealer",
   "bindings": {
@@ -1647,11 +1832,16 @@
   "native": [
    150,
    75
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "dwell_s": 4
+  }
  },
  "mac_strapper": {
   "title": "Reggiatrice",
-  "category": "Macchine/Confezionamento",
+  "category": "Macchine",
   "udt": "Macchina",
   "faceplate": "fp_mac_strapper",
   "bindings": {
@@ -1692,11 +1882,16 @@
   "native": [
    150,
    82
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "dwell_s": 4
+  }
  },
  "mac_labeler": {
   "title": "Etichettatrice print & apply",
-  "category": "Macchine/Confezionamento",
+  "category": "Macchine",
   "udt": "Macchina",
   "faceplate": "fp_mac_labeler",
   "bindings": {
@@ -1739,11 +1934,16 @@
   "native": [
    112,
    88
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "dwell_s": 4
+  }
  },
  "mac_depalletizer": {
   "title": "Depallettizzatore a strati",
-  "category": "Macchine/Fine linea",
+  "category": "Macchine",
   "udt": "Macchina",
   "faceplate": "fp_mac_depalletizer",
   "bindings": {
@@ -1768,11 +1968,15 @@
   "native": [
    90,
    75
-  ]
+  ],
+  "physics": {
+   "kind": "source",
+   "interval_min": 6
+  }
  },
  "mac_shrink": {
   "title": "Tunnel di termoretrazione",
-  "category": "Macchine/Confezionamento",
+  "category": "Macchine",
   "udt": "Macchina",
   "faceplate": "fp_mac_shrink",
   "bindings": {
@@ -1809,11 +2013,16 @@
   "native": [
    176,
    80
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "dwell_s": 4
+  }
  },
  "mac_robot": {
   "title": "Robot antropomorfo (vista laterale)",
-  "category": "Macchine/Robotica",
+  "category": "Robot e assi",
   "udt": "Macchina",
   "faceplate": "fp_mac_robot",
   "bindings": {
@@ -1852,11 +2061,18 @@
   "native": [
    80,
    80
-  ]
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "rotary",
+   "target": "",
+   "vmax": 120,
+   "acc": 360
+  }
  },
  "proc_pump": {
   "title": "Pompa centrifuga",
-  "category": "Processo/Pompe e motori",
+  "category": "Pompe e compressori",
   "udt": "Motore",
   "faceplate": "fp_proc_pump",
   "bindings": {
@@ -1881,11 +2097,17 @@
   "native": [
    45,
    45
-  ]
+  ],
+  "physics": {
+   "kind": "pump",
+   "run": "{device}.Run",
+   "head_m": 20,
+   "q_max": 10
+  }
  },
  "proc_motor": {
   "title": "Motore elettrico",
-  "category": "Processo/Pompe e motori",
+  "category": "Motori e agitatori",
   "udt": "Motore",
   "faceplate": "fp_proc_motor",
   "bindings": {
@@ -1906,11 +2128,17 @@
   "native": [
    48,
    32
-  ]
+  ],
+  "physics": {
+   "kind": "motor",
+   "run": "{device}.Run",
+   "rpm": 1450,
+   "time_s": 2
+  }
  },
  "proc_fan": {
   "title": "Ventilatore",
-  "category": "Processo/Pompe e motori",
+  "category": "Motori e agitatori",
   "udt": "Motore",
   "faceplate": "fp_proc_fan",
   "bindings": {
@@ -1935,11 +2163,17 @@
   "native": [
    45,
    45
-  ]
+  ],
+  "physics": {
+   "kind": "motor",
+   "run": "{device}.Run",
+   "rpm": 1450,
+   "time_s": 2
+  }
  },
  "proc_compressor": {
   "title": "Compressore",
-  "category": "Processo/Pompe e motori",
+  "category": "Pompe e compressori",
   "udt": "Motore",
   "faceplate": "fp_proc_compressor",
   "bindings": {
@@ -1960,11 +2194,17 @@
   "native": [
    60,
    50
-  ]
+  ],
+  "physics": {
+   "kind": "pump",
+   "run": "{device}.Run",
+   "head_m": 60,
+   "q_max": 30
+  }
  },
  "proc_mixer": {
   "title": "Miscelatore / agitatore",
-  "category": "Processo/Pompe e motori",
+  "category": "Motori e agitatori",
   "udt": "Motore",
   "faceplate": "fp_proc_mixer",
   "bindings": {
@@ -1989,11 +2229,17 @@
   "native": [
    50,
    70
-  ]
+  ],
+  "physics": {
+   "kind": "motor",
+   "run": "{device}.Run",
+   "rpm": 1450,
+   "time_s": 2
+  }
  },
  "proc_valve": {
   "title": "Valvola on/off",
-  "category": "Processo/Valvole",
+  "category": "Valvole",
   "udt": "Valvola",
   "faceplate": "fp_proc_valve",
   "bindings": {
@@ -2018,11 +2264,17 @@
   "native": [
    35,
    28
-  ]
+  ],
+  "physics": {
+   "kind": "valve",
+   "cmd": "{device}.Cmd_Open",
+   "kv": 10,
+   "time_s": 2
+  }
  },
  "proc_valve_ctrl": {
   "title": "Valvola di regolazione",
-  "category": "Processo/Valvole",
+  "category": "Valvole",
   "udt": "ValvolaReg",
   "faceplate": "fp_proc_valve_ctrl",
   "bindings": {
@@ -2051,11 +2303,18 @@
   "native": [
    35,
    35
-  ]
+  ],
+  "physics": {
+   "kind": "valve",
+   "analog": true,
+   "position": "{device}.Setpoint",
+   "kv": 10,
+   "time_s": 5
+  }
  },
  "proc_valve3": {
   "title": "Valvola a 3 vie",
-  "category": "Processo/Valvole",
+  "category": "Valvole",
   "udt": "Valvola",
   "faceplate": "fp_proc_valve3",
   "bindings": {
@@ -2080,11 +2339,17 @@
   "native": [
    35,
    35
-  ]
+  ],
+  "physics": {
+   "kind": "valve",
+   "cmd": "{device}.Cmd_Open",
+   "kv": 10,
+   "time_s": 2
+  }
  },
  "proc_tank": {
   "title": "Serbatoio",
-  "category": "Processo/Serbatoi",
+  "category": "Serbatoi",
   "udt": "Serbatoio",
   "faceplate": "fp_proc_tank",
   "bindings": {
@@ -2113,11 +2378,16 @@
   "native": [
    50,
    80
-  ]
+  ],
+  "physics": {
+   "kind": "tank",
+   "volume_m3": 10,
+   "height_m": 3
+  }
  },
  "proc_silo": {
   "title": "Silo",
-  "category": "Processo/Serbatoi",
+  "category": "Serbatoi",
   "udt": "Serbatoio",
   "faceplate": "fp_proc_silo",
   "bindings": {
@@ -2138,11 +2408,16 @@
   "native": [
    55,
    99
-  ]
+  ],
+  "physics": {
+   "kind": "tank",
+   "volume_m3": 10,
+   "height_m": 3
+  }
  },
  "proc_hopper": {
   "title": "Tramoggia",
-  "category": "Processo/Serbatoi",
+  "category": "Serbatoi",
   "udt": "Serbatoio",
   "faceplate": "fp_proc_hopper",
   "bindings": {
@@ -2163,11 +2438,16 @@
   "native": [
    60,
    55
-  ]
+  ],
+  "physics": {
+   "kind": "tank",
+   "volume_m3": 10,
+   "height_m": 3
+  }
  },
  "proc_hx": {
   "title": "Scambiatore di calore",
-  "category": "Processo/Apparecchiature",
+  "category": "Apparecchiature di processo",
   "udt": "Scambiatore",
   "faceplate": "fp_proc_hx",
   "bindings": {
@@ -2192,11 +2472,16 @@
   "native": [
    81,
    36
-  ]
+  ],
+  "physics": {
+   "kind": "heater",
+   "cmd": "",
+   "power_kw": 50
+  }
  },
  "proc_filter": {
   "title": "Filtro",
-  "category": "Processo/Apparecchiature",
+  "category": "Apparecchiature di processo",
   "udt": "Filtro",
   "faceplate": "fp_proc_filter",
   "bindings": {
@@ -2227,11 +2512,14 @@
   "native": [
    36,
    54
-  ]
+  ],
+  "physics": {
+   "kind": "body"
+  }
  },
  "proc_flow": {
   "title": "Misuratore di portata",
-  "category": "Processo/Strumentazione",
+  "category": "Strumenti di misura",
   "udt": "Strumento",
   "faceplate": "fp_proc_flow",
   "bindings": {
@@ -2252,11 +2540,15 @@
   "native": [
    36,
    36
-  ]
+  ],
+  "physics": {
+   "kind": "instrument",
+   "measure": "flow"
+  }
  },
  "proc_pressure": {
   "title": "Trasmettitore di pressione",
-  "category": "Processo/Strumentazione",
+  "category": "Strumenti di misura",
   "udt": "Strumento",
   "faceplate": "fp_proc_pressure",
   "bindings": {
@@ -2277,11 +2569,15 @@
   "native": [
    36,
    36
-  ]
+  ],
+  "physics": {
+   "kind": "instrument",
+   "measure": "pressure"
+  }
  },
  "proc_level": {
   "title": "Trasmettitore di livello",
-  "category": "Processo/Strumentazione",
+  "category": "Strumenti di misura",
   "udt": "Strumento",
   "faceplate": "fp_proc_level",
   "bindings": {
@@ -2302,11 +2598,15 @@
   "native": [
    36,
    36
-  ]
+  ],
+  "physics": {
+   "kind": "instrument",
+   "measure": "level"
+  }
  },
  "proc_temp": {
   "title": "Sonda di temperatura",
-  "category": "Processo/Strumentazione",
+  "category": "Strumenti di misura",
   "udt": "Strumento",
   "faceplate": "fp_proc_temp",
   "bindings": {
@@ -2327,11 +2627,15 @@
   "native": [
    36,
    36
-  ]
+  ],
+  "physics": {
+   "kind": "instrument",
+   "measure": "temp"
+  }
  },
  "proc_elbow": {
   "title": "Curva tubazione 90°",
-  "category": "Processo/Tubazioni",
+  "category": "Tubazioni",
   "udt": "Tubazione",
   "faceplate": "fp_proc_elbow",
   "bindings": {
@@ -2352,11 +2656,14 @@
   "native": [
    30,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "pipe"
+  }
  },
  "proc_tee": {
   "title": "Raccordo a T",
-  "category": "Processo/Tubazioni",
+  "category": "Tubazioni",
   "udt": "Tubazione",
   "faceplate": "fp_proc_tee",
   "bindings": {
@@ -2381,11 +2688,14 @@
   "native": [
    60,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "junction"
+  }
  },
  "conv_belt": {
   "title": "Nastro a tappeto",
-  "category": "Intralogistica/Nastri e rulliere",
+  "category": "Nastri",
   "udt": "Trasporto",
   "faceplate": "fp_conv_belt",
   "bindings": {
@@ -2418,11 +2728,15 @@
   "native": [
    120,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "conv_roller": {
   "title": "Rulliera motorizzata",
-  "category": "Intralogistica/Nastri e rulliere",
+  "category": "Rulliere e catenarie",
   "udt": "Trasporto",
   "faceplate": "fp_conv_roller",
   "bindings": {
@@ -2455,11 +2769,15 @@
   "native": [
    120,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "conv_gravity": {
   "title": "Rulliera a gravità",
-  "category": "Intralogistica/Nastri e rulliere",
+  "category": "Rulliere e catenarie",
   "udt": "Trasporto",
   "faceplate": "fp_conv_gravity",
   "bindings": {
@@ -2480,11 +2798,16 @@
   "native": [
    120,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "gravity": true,
+   "speed": 0.3
+  }
  },
  "conv_accum": {
   "title": "Rulliera ad accumulo (4 zone)",
-  "category": "Intralogistica/Nastri e rulliere",
+  "category": "Rulliere e catenarie",
   "udt": "Accumulo",
   "faceplate": "fp_conv_accum",
   "bindings": {
@@ -2585,11 +2908,15 @@
   "native": [
    160,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "conv_chain": {
   "title": "Catenaria per pallet",
-  "category": "Intralogistica/Nastri e rulliere",
+  "category": "Rulliere e catenarie",
   "udt": "Trasporto",
   "faceplate": "fp_conv_chain",
   "bindings": {
@@ -2622,11 +2949,15 @@
   "native": [
    120,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "sort_crossbelt": {
   "title": "Sorter cross-belt",
-  "category": "Intralogistica/Sorter",
+  "category": "Sorter e scivoli",
   "udt": "Sorter",
   "faceplate": "fp_sort_crossbelt",
   "bindings": {
@@ -2655,11 +2986,15 @@
   "native": [
    160,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "sort_shoe": {
   "title": "Sorter a pattini",
-  "category": "Intralogistica/Sorter",
+  "category": "Sorter e scivoli",
   "udt": "Sorter",
   "faceplate": "fp_sort_shoe",
   "bindings": {
@@ -2692,11 +3027,15 @@
   "native": [
    160,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "sort_tilttray": {
   "title": "Sorter a vassoi basculanti",
-  "category": "Intralogistica/Sorter",
+  "category": "Sorter e scivoli",
   "udt": "Sorter",
   "faceplate": "fp_sort_tilttray",
   "bindings": {
@@ -2739,11 +3078,15 @@
   "native": [
    160,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run"
+  }
  },
  "asrs_lane": {
   "title": "Corsia traslo (pianta, binario)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "Traslo",
   "faceplate": "fp_asrs_lane",
   "bindings": {
@@ -2772,11 +3115,14 @@
   "native": [
    600,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "crane"
+  }
  },
  "asrs_lane2": {
   "title": "Corsia traslo a doppia UdC (pianta, binario)",
-  "category": "Intralogistica/Magazzini automatici",
+  "category": "Trasloelevatori e magazzini",
   "udt": "TrasloDoppio",
   "faceplate": "fp_asrs_lane2",
   "bindings": {
@@ -2813,11 +3159,14 @@
   "native": [
    600,
    30
-  ]
+  ],
+  "physics": {
+   "kind": "crane"
+  }
  },
  "proc_pipe": {
   "title": "Tubazione dritta",
-  "category": "Processo/Tubazioni",
+  "category": "Tubazioni",
   "udt": "Tubazione",
   "faceplate": "fp_proc_pipe",
   "bindings": {
@@ -2834,11 +3183,14 @@
   "native": [
    120,
    12
-  ]
+  ],
+  "physics": {
+   "kind": "pipe"
+  }
  },
  "conv_curve90": {
   "title": "Curva 90° a rulli",
-  "category": "Intralogistica/Curve e confluenze",
+  "category": "Curve e confluenze",
   "udt": "Trasporto",
   "faceplate": "fp_conv_curve90",
   "bindings": {
@@ -2867,6 +3219,646 @@
   "native": [
    60,
    60
-  ]
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "arc": {
+    "cx": 0,
+    "cy": 1,
+    "r": 0.75,
+    "a0": -90,
+    "sweep": 90
+   }
+  }
+ },
+ "conv_curve_belt90": {
+  "title": "Curva 90° a nastro",
+  "category": "Curve e confluenze",
+  "udt": "Trasporto",
+  "faceplate": "fp_conv_curve_belt90",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Run') ? '#22c55e' : '#64748b'"
+   },
+   "elements.flow.flow": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   },
+   "elements.flow.visible": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   60,
+   60
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "arc": {
+    "cx": -0.0,
+    "cy": 1.0,
+    "r": 0.75,
+    "a0": -90.0,
+    "sweep": 90
+   }
+  }
+ },
+ "conv_curve_belt45": {
+  "title": "Curva 45° a nastro",
+  "category": "Curve e confluenze",
+  "udt": "Trasporto",
+  "faceplate": "fp_conv_curve_belt45",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Run') ? '#22c55e' : '#64748b'"
+   },
+   "elements.flow.flow": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   },
+   "elements.flow.visible": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   42,
+   39
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "arc": {
+    "cx": -0.0,
+    "cy": 1.5469,
+    "r": 1.0607,
+    "a0": -90.0,
+    "sweep": 45
+   }
+  }
+ },
+ "conv_curve_belt180": {
+  "title": "Curva 180° a nastro",
+  "category": "Curve e confluenze",
+  "udt": "Trasporto",
+  "faceplate": "fp_conv_curve_belt180",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Run') ? '#22c55e' : '#64748b'"
+   },
+   "elements.flow.flow": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   },
+   "elements.flow.visible": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   60,
+   120
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "arc": {
+    "cx": -0.0,
+    "cy": 0.5,
+    "r": 0.75,
+    "a0": -90.0,
+    "sweep": 180
+   }
+  }
+ },
+ "conv_curve_roll45": {
+  "title": "Curva 45° a rulli",
+  "category": "Curve e confluenze",
+  "udt": "Trasporto",
+  "faceplate": "fp_conv_curve_roll45",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Run') ? '#22c55e' : '#64748b'"
+   },
+   "elements.flow.flow": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   },
+   "elements.flow.visible": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   42,
+   39
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "arc": {
+    "cx": -0.0,
+    "cy": 1.5469,
+    "r": 1.0607,
+    "a0": -90.0,
+    "sweep": 45
+   }
+  }
+ },
+ "conv_curve_roll180": {
+  "title": "Curva 180° a rulli",
+  "category": "Curve e confluenze",
+  "udt": "Trasporto",
+  "faceplate": "fp_conv_curve_roll180",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Run') ? '#22c55e' : '#64748b'"
+   },
+   "elements.flow.flow": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   },
+   "elements.flow.visible": {
+    "kind": "tag",
+    "tag": "{device}.Run"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   60,
+   120
+  ],
+  "physics": {
+   "kind": "conveyor",
+   "run": "{device}.Run",
+   "arc": {
+    "cx": -0.0,
+    "cy": 0.5,
+    "r": 0.75,
+    "a0": -90.0,
+    "sweep": 180
+   }
+  }
+ },
+ "popup_rotate": {
+  "title": "Pop-up rotante (rotazione UdC 90°)",
+  "category": "Deviatori e pop-up",
+  "udt": "Trasferimento",
+  "faceplate": "fp_popup_rotate",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.up.visible": {
+    "kind": "tag",
+    "tag": "{device}.Up"
+   },
+   "elements.deck.rotate": {
+    "kind": "tag",
+    "tag": "{device}.Up",
+    "transform": {
+     "kind": "map",
+     "rules": [
+      {
+       "in": "true",
+       "out": "90"
+      }
+     ],
+     "default": "0"
+    }
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   30,
+   30
+  ],
+  "physics": {
+   "kind": "transfer",
+   "mode": "rotate",
+   "cmd": "{device}.Cmd_Up",
+   "time_s": 0.3,
+   "transfer_s": 0.8
+  }
+ },
+ "popup_wheels": {
+  "title": "Divert a ruote pop-up (30°)",
+  "category": "Deviatori e pop-up",
+  "udt": "Trasferimento",
+  "faceplate": "fp_popup_wheels",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.up.visible": {
+    "kind": "tag",
+    "tag": "{device}.Up"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   30,
+   30
+  ],
+  "physics": {
+   "kind": "transfer",
+   "mode": "divert",
+   "cmd": "{device}.Cmd_Up",
+   "turn_item": true,
+   "time_s": 0.2,
+   "transfer_s": 0.3
+  }
+ },
+ "popup_belt": {
+  "title": "Trasferimento a cinghie pop-up 90°",
+  "category": "Deviatori e pop-up",
+  "udt": "Trasferimento",
+  "faceplate": "fp_popup_belt",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.up.visible": {
+    "kind": "tag",
+    "tag": "{device}.Up"
+   },
+   "elements.belts.fill": {
+    "kind": "tag",
+    "tag": "{device}.Up",
+    "transform": {
+     "kind": "map",
+     "rules": [
+      {
+       "in": "true",
+       "out": "#f59e0b"
+      }
+     ],
+     "default": "#334155"
+    }
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   30,
+   30
+  ],
+  "physics": {
+   "kind": "transfer",
+   "mode": "divert",
+   "cmd": "{device}.Cmd_Up",
+   "time_s": 0.3,
+   "transfer_s": 0.6
+  }
+ },
+ "turntable_roller": {
+  "title": "Tavola rotante a rulli",
+  "category": "Tavole rotanti",
+  "udt": "TavolaRotante",
+  "faceplate": "fp_turntable_roller",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : tag('{device}.Run') ? '#22c55e' : '#64748b'"
+   },
+   "elements.table.rotate": {
+    "kind": "tag",
+    "tag": "{device}.Angle"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   45,
+   45
+  ],
+  "physics": {
+   "kind": "turntable",
+   "run": "{device}.Run",
+   "position": "{device}.Cmd_Pos",
+   "switch_s": 1.5,
+   "outputs": [
+    {
+     "value": "1",
+     "next": "",
+     "angle": 0
+    },
+    {
+     "value": "2",
+     "next": "",
+     "angle": 90
+    }
+   ]
+  }
+ },
+ "pusher_pneu": {
+  "title": "Spintore pneumatico",
+  "category": "Spintori",
+  "udt": "Spintore",
+  "faceplate": "fp_pusher_pneu",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.rod.ty": {
+    "kind": "expr",
+    "expr": "(tag('{device}.Pos') || 0) * 0.34"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   20,
+   30
+  ],
+  "physics": {
+   "kind": "pusher",
+   "cmd": "{device}.Cmd_Ext",
+   "time_s": 0.25
+  }
+ },
+ "pusher_elec": {
+  "title": "Spintore elettrico (con posizione)",
+  "category": "Spintori",
+  "udt": "Spintore",
+  "faceplate": "fp_pusher_elec",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.rod.ty": {
+    "kind": "expr",
+    "expr": "(tag('{device}.Pos') || 0) * 0.34"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   20,
+   30
+  ],
+  "physics": {
+   "kind": "pusher",
+   "cmd": "{device}.Cmd_Ext",
+   "time_s": 0.6
+  }
+ },
+ "axis_linear": {
+  "title": "Asse lineare (guida con carro)",
+  "category": "Robot e assi",
+  "udt": "Asse",
+  "faceplate": "fp_axis_linear",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : '#64748b'"
+   }
+  },
+  "fit": "length",
+  "native": [
+   120,
+   30
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "linear",
+   "target": "{device}.Target",
+   "vmax": 0.5,
+   "acc": 1.0
+  }
+ },
+ "axis_rotary": {
+  "title": "Asse rotativo (giunto / tavola)",
+  "category": "Robot e assi",
+  "udt": "Asse",
+  "faceplate": "fp_axis_rotary",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : '#64748b'"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   45,
+   45
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "rotary",
+   "target": "{device}.Target",
+   "vmax": 90,
+   "acc": 180
+  }
+ },
+ "axis_xy": {
+  "title": "Carrello XY / navetta (si sposta)",
+  "category": "Robot e assi",
+  "udt": "Asse",
+  "faceplate": "fp_axis_xy",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Moving') ? '#f59e0b' : '#64748b'"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   45,
+   45
+  ],
+  "physics": {
+   "kind": "axis",
+   "axis": "xy",
+   "x_target": "{device}.Target",
+   "y_target": "{device}.Target2",
+   "vmax": 1.0,
+   "acc": 1.0
+  }
+ },
+ "cylinder": {
+  "title": "Cilindro pneumatico (asta con testa)",
+  "category": "Robot e assi",
+  "udt": "Cilindro",
+  "faceplate": "fp_cylinder",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.fault.visible": {
+    "kind": "tag",
+    "tag": "{device}.Fault"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Ext') ? '#22c55e' : '#64748b'"
+   }
+  },
+  "fit": "length",
+  "native": [
+   120,
+   30
+  ],
+  "physics": {
+   "kind": "cylinder",
+   "cmd": "{device}.Cmd_Ext",
+   "time_s": 0.4
+  }
+ },
+ "gripper": {
+  "title": "Pinza (presa e rilascio)",
+  "category": "Robot e assi",
+  "udt": "Pinza",
+  "faceplate": "fp_gripper",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   },
+   "elements.part.visible": {
+    "kind": "tag",
+    "tag": "{device}.Part"
+   },
+   "elements.body.fill": {
+    "kind": "expr",
+    "expr": "tag('{device}.Fault') ? '#ef4444' : tag('{device}.Closed') ? '#22c55e' : '#64748b'"
+   }
+  },
+  "fit": "uniform",
+  "native": [
+   20,
+   20
+  ],
+  "physics": {
+   "kind": "gripper",
+   "cmd": "{device}.Cmd_Close",
+   "time_s": 0.2
+  }
+ },
+ "arm_link": {
+  "title": "Braccio di robot (link)",
+  "category": "Robot e assi",
+  "udt": "Asse",
+  "faceplate": "fp_arm_link",
+  "bindings": {
+   "elements.label.text": {
+    "kind": "expr",
+    "expr": "param('device') || ''"
+   }
+  },
+  "fit": "length",
+  "native": [
+   120,
+   30
+  ],
+  "physics": {
+   "kind": "body"
+  }
  }
 }

@@ -53,7 +53,21 @@ Tasto destro sul foglio → **Collega automaticamente i nastri**: collega ogni n
 | **Setpoint velocità** ▶, **Valore setpoint** | per gli inverter: velocità = setpoint / valore × velocità max |
 | **Velocità reale** ◀, **Scala** | velocità scritta nel PLC, moltiplicata per la scala (es. 600 = m/min × 10) |
 
-Il verso di marcia segue l'asse del componente: da sinistra a destra, oppure al contrario con **Direzione = left**. La rotazione del componente conta.
+| **A gravità** | rulliera sempre in moto, senza tag di marcia |
+| **Sosta di lavorazione** | macchine sul percorso (fasciatrice, etichettatrice…): ogni unità si ferma a metà per questo tempo (s) |
+| **Immissione sul successivo a** | infeed su un merge: le unità entrano nel successivo a questa distanza dal suo inizio (vedi sotto) |
+| **Marcia indietro** ▶, **A monte** | nastro reversibile: con il tag vero le unità tornano indietro e passano al componente *A monte* |
+
+Il verso di marcia segue l'asse del componente (da sinistra a destra) e la rotazione; si inverte e si specchia dal riquadro **Senso di marcia** (vedi [Designer – Viste](designer.md#senso-di-marcia)).
+
+**Curve.** I simboli di curva hanno l'arco già definito: le unità lo percorrono ruotando, la lunghezza è quella della mezzeria (raggio × angolo). Specchiando la curva si passa da destra a sinistra.
+
+**Infeed su un merge.** Per immettere i pacchi a metà del nastro principale (es. a 2 m dall'inizio):
+1. sull'infeed, *Successivo* = il nastro principale;
+2. **Immissione sul successivo a** = `2` (m dall'inizio del principale), oppure lascia vuoto e disegna la fine dell'infeed **appoggiata sul fianco** del principale nel punto voluto (con l'aggancio al fianco); oltre 0,3 m dall'inizio il punto si ricava dal disegno;
+3. il pacco aspetta in fondo all'infeed finché sul principale c'è un **varco libero** lungo quanto il pacco (più la distanza di accumulo) attorno al punto, poi entra lì.
+
+Il punto d'immissione compare nel disegno della fisica come ⤵ con la distanza in metri. La precedenza al merge resta una logica del PLC (fermi, marcia dell'infeed): la fisica evita solo le sovrapposizioni.
 
 Come si muovono le unità:
 - un'unità avanza con il nastro su cui poggia per la maggior parte;
@@ -116,12 +130,63 @@ Le unità che arrivano qui lasciano l'impianto. Un **contatore** ◀ opzionale v
 
 Quando è fuori **blocca le unità** in quella posizione del nastro: serve per zone di accumulo, varchi, stazioni.
 
+### Pop-up (trasferimento / rotazione)
+
+Modulo montato su un nastro (ruote, cinghie, catene, disco rotante):
+
+| Campo | Significato |
+|---|---|
+| **Comando alzata** ▶ | vero = alzato |
+| **Funzione** | *trasferimento laterale* (sposta l'unità sull'uscita) o *rotazione 90° sul posto* |
+| **Uscita laterale** | nastro o pozzo che riceve l'unità |
+| **L'unità mantiene l'orientamento** | per i divert a ruote obliqui; senza, nei trasferimenti a 90° lunghezza e larghezza dell'unità si scambiano |
+| **Tempo di alzata / di trasferimento** | s |
+| **Alzato / Abbassato / Unità sul modulo** ◀ | sensori |
+
+Alzato, ferma l'unità **centrata sul modulo**; dopo il tempo di trasferimento la sposta sull'uscita (se c'è spazio) o la ruota. Abbassato, le unità passano dritte. Con la rotazione l'unità resta ferma finché il modulo non si abbassa.
+
+### Spintore
+
+Spintore pneumatico o elettrico montato sul nastro: a **metà corsa** spinge fuori l'unità che occupa la sua posizione, sull'uscita indicata (nastro o pozzo); senza uscita l'unità è uno **scarto**. Mentre è fuori sbarra il nastro. Sensori: finecorsa, posizione % (elettrico), contatore delle spinte. Se l'uscita è occupata l'unità resta **incastrata** (segnalata in rosso).
+
+### Tavola rotante
+
+Piano a rulli che ruota: il tag **Posizione** sceglie l'uscita; ogni uscita ha il suo **angolo** (0 = come disegnata, positivo = senso orario). Durante la rotazione (tempo per 90°) i rulli sono fermi e non entrano unità; arrivata all'angolo scrive la *posizione raggiunta*. Le unità sul piano ruotano con esso.
+
+### Strumento di misura
+
+Trasmettitore che scrive su un tag una grandezza dei fluidi: livello %, temperatura, pressione o volume di un serbatoio; portata, pressione o temperatura di una tubazione. **Scala** moltiplica la misura (es. 10 per decimi).
+
 ### Impianti su più viste
 
 Un impianto grande si divide in pagine per area o linea, e i nastri proseguono da una vista all'altra:
 - nel campo *Successivo* (o nelle uscite di un deviatore) si indica `vista/id` del componente nell'altra vista;
 - nel disegno il collegamento compare come **↗ vista/id**;
 - nel runtime ogni unità è disegnata sulla vista del nastro su cui si trova.
+
+## Assi, cilindri, pinze e robot
+
+Con gli elementi della categoria **Robot e assi** si costruiscono manipolatori, pick & place e navette:
+
+| Tipo | Movimento | Comando ▶ | Sensori ◀ |
+|---|---|---|---|
+| **Asse lineare** | il carro scorre lungo il componente; corsa dal disegno o in mm | quota obiettivo (mm) | posizione, in posizione, %, in movimento |
+| **Asse rotativo** | rotazione attorno al centro, da *minimo* a *massimo* (°) | angolo obiettivo (°) | come sopra |
+| **Asse XY** | il componente stesso si sposta (mm; X a destra, Y in basso, origine = posizione disegnata) | X e Y obiettivo | X, Y reali |
+| **Cilindro** | esce in un tempo dato con il comando, rientra senza | bool | finecorsa fuori/dentro, % |
+| **Pinza** | chiude e apre | bool chiusura | chiusa, aperta, pezzo in presa |
+| **Corpo solidale** | nessun moto proprio (bracci, telai) | | |
+
+Gli assi seguono un profilo trapezoidale (velocità e accelerazione: m/s e m/s² per i lineari, °/s e °/s² per i rotativi) e si fermano ai finecorsa. **Direzione dell'asse** ruota il verso del movimento rispetto al disegno (es. 90 = verso il basso).
+
+**Vincoli.** Il campo **Vincolato a** di un componente indica l'asse (o cilindro, o corpo) di cui segue il **carro**: si possono fare catene di qualsiasi lunghezza. Esempi:
+- *pick & place cartesiano*: asse X → cilindro Z (vincolato a X) → pinza (vincolata a Z);
+- *braccio SCARA*: asse rotativo J1 → braccio (corpo vincolato a J1) → asse rotativo J2 posto in fondo al braccio e vincolato al braccio → pinza;
+- *navetta*: asse XY → piano (corpo) e pinza vincolati.
+
+Nel disegno della fisica i vincoli sono linee verdi puntinate verso il genitore; nel runtime i componenti vincolati si muovono con il carro.
+
+**Presa e deposito.** Quando la pinza si chiude prende l'unità sotto il suo centro: su un nastro (quella che occupa quel punto) o appoggiata. Quando si apre la deposita sul nastro sotto, se c'è spazio, altrimenti la lascia appoggiata lì. Il sensore *pezzo in presa* dice al PLC se la presa è riuscita.
 
 ## Trasloelevatore con assi
 

@@ -166,12 +166,37 @@ Il click di un componente esegue in sequenza un elenco di azioni (con **Conferma
 
 ## Simboli e libreria standard
 
-Scheda **Simboli**: menu **Intralogistica**, **Macchine** e **Processo**, divisi per categoria, con ricerca.
+Scheda **Simboli**: i simboli sono divisi per **tipo di oggetto**, scelto dal menu in alto (o *Tutte le categorie*), con ricerca per nome o categoria:
+
+| Categorie | |
+|---|---|
+| Trasporto | Nastri · Rulliere e catenarie · Curve e confluenze · Deviatori e pop-up · Tavole rotanti · Spintori · Sorter e scivoli · Elevatori e lift |
+| Magazzino e veicoli | Trasloelevatori e magazzini · Veicoli · Porte · Unità di carico |
+| Automazione | Robot e assi · Macchine · Sensori · Segnalazione e sicurezza · Postazioni |
+| Processo | Valvole · Pompe e compressori · Motori e agitatori · Serbatoi · Tubazioni · Strumenti di misura · Apparecchiature di processo |
+
+Elementi per costruire linee e macchine:
+- **curve** a nastro e a rulli a 45°, 90° e 180°;
+- **pop-up**: rotante (ruota l'unità di 90°), divert a ruote (30°), trasferimento a cinghie 90°, a catene, a ruote;
+- **tavole rotanti** a rulli;
+- **spintori** pneumatico ed elettrico;
+- **assi** lineare, rotativo e XY, **cilindro**, **pinza**, **braccio**: si vincolano tra loro per comporre robot (vedi [Fisica](designer-fisica.md#assi-cilindri-pinze-e-robot)).
 
 Al trascinamento, un simbolo della libreria riceve:
 - la proprietà `device`, da impostare con l'istanza UDT (es. `CV1`);
 - i **binding predefiniti** della sua famiglia (colore di stato, flusso, guasto…);
-- il click che apre il suo **faceplate** con `device` come parametro.
+- il click che apre il suo **faceplate** con `device` come parametro;
+- la **fisica predefinita** (⚛ sull'anteprima): tipo fisico e tag come `{device}.Run`, che si collegano da soli scegliendo l'istanza in `device`.
+
+### Senso di marcia
+
+I componenti con un verso di avanzamento (nastri, rulliere, curve, tavole, pop-up, tubi) hanno nelle proprietà il riquadro **Senso di marcia**:
+- **→ normale** / **← invertito**: le unità avanzano verso la freccia del simbolo o al contrario (cambia anche la freccia nel disegno della fisica);
+- **⇋ Specchia**: specchia il disegno; per una curva passa da destra a sinistra, per un tratto dritto inverte l'ingresso;
+- **Ruota**: ↺ 90°, ↻ 90°, ⇅ 180°;
+- **Inversione da PLC** (nastri): tag che, quando è vero, fa girare il nastro all'indietro (nastri reversibili). Le unità tornano verso il componente *A monte* della sezione Fisica.
+
+Le stesse funzioni sono nel tasto destro → **Senso di marcia** (anche su più componenti selezionati).
 
 **Scala**: 30 unità = larghezza di un nastro.
 - I trasporti hanno lunghezza variabile: allungandoli aumentano i rulli, che non si deformano.
