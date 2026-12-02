@@ -1,6 +1,7 @@
 # Designer – Progetto
 
 Il workspace **⚙ Progetto** ha sei sezioni:
+- [Impianto](#impianto)
 - [Aree](#aree)
 - [Scan class](#scan-class)
 - [Script a timer](#script-a-timer)
@@ -9,6 +10,24 @@ Il workspace **⚙ Progetto** ha sei sezioni:
 - [Driver PLC](#driver-plc)
 
 Le modifiche si attivano con **Salva progetto**.
+
+## Impianto
+
+Scheda **🏭 Impianto**: le impostazioni del file di impianto (`plant.yaml`), senza modificarlo a mano.
+
+| Campo | Significato |
+|---|---|
+| **Nome**, **Descrizione** | mostrati nel runtime e nel Designer |
+| **Edizione** | moduli attivi (Tag, SCADA, WCS, Simulazione); vuoto = quella del pacchetto |
+| **Indirizzo e porta** | es. `0.0.0.0:8080` (tutte le interfacce, porta 8080) |
+| **Conservazione storico** | giorni di storico e log delle decisioni |
+| **Designer abilitato** | in produzione si può disattivare |
+| **Database**, **Cartella interfaccia web**, **Libreria standard**, **Cartella degli script** | percorsi, relativi alla cartella di `plant.yaml` o assoluti |
+| **Interprete Python** | es. `python3` |
+
+La maschera segnala in rosso i **dati mancanti o non validi** (nome, cartelle inesistenti, Python non trovato) e in grigio i suggerimenti. **💾 Salva impostazioni** scrive il file (la versione precedente resta in `plant.yaml.bak`): le modifiche valgono dal **prossimo avvio** del server.
+
+**Avvio senza file di impianto.** Se il file indicato all'avvio (predefinito `config/plant.yaml`) non esiste, il server lo crea con valori di base, insieme a un `project.yaml` con il solo driver interno, e parte con un impianto vuoto. Aprendo il Designer la maschera si apre da sola per completare i dati; succede anche quando mancano dati obbligatori.
 
 ## Aree
 

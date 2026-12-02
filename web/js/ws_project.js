@@ -5,6 +5,7 @@ import { tableEditor, modal } from './forms.js';
 import { can, AUTH } from './auth.js';
 import { toast, fmtTs } from './core.js';
 import { helpBtn } from './markdown.js';
+import { plantForm } from './plantform.js';
 
 export function mount(root, { live }) {
   let tab = 'areas';
@@ -12,7 +13,7 @@ export function mount(root, { live }) {
   const side = root.querySelector('#pjSide'), main = root.querySelector('#pjMain');
 
   function drawSide() {
-    side.innerHTML = `<div class="subtabs" style="flex-direction:column">${[['areas', '🗺 Aree'], ['scan', '⏱ Scan class'], ['timers', '⏲ Script a timer'], ['wh', '🏬 Magazzini'], ['security', '🔐 Sicurezza'], ['drivers', '🔌 Driver PLC']].filter(([k]) => k !== 'wh' || window.PTWCS_MODULES?.wcs !== false)
+    side.innerHTML = `<div class="subtabs" style="flex-direction:column">${[['plant', '🏭 Impianto'], ['areas', '🗺 Aree'], ['scan', '⏱ Scan class'], ['timers', '⏲ Script a timer'], ['wh', '🏬 Magazzini'], ['security', '🔐 Sicurezza'], ['drivers', '🔌 Driver PLC']].filter(([k]) => k !== 'wh' || window.PTWCS_MODULES?.wcs !== false)
       .map(([k, l]) => `<button data-st="${k}" class="${tab === k ? 'on' : ''}" style="text-align:left">${l}</button>`).join('')}</div>
       <p class="hint">Le modifiche sono applicate a caldo con <b>Salva progetto</b>. I PLC si definiscono in <b>Driver PLC</b>.</p>`;
     side.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { tab = b.dataset.st; drawSide(); draw(); }));
@@ -48,6 +49,9 @@ export function mount(root, { live }) {
       ], { onChange: markDirty, newRow: () => ({ name: `timer${P.data.timer_scripts.length + 1}`, function: P.functions[0] || '', interval_ms: 1000, enabled: true }) });
     } else if (tab === 'wh') {
       drawWh();
+    } else if (tab === 'plant') {
+      main.innerHTML = `<div class="sec"><h3>Impianto ${helpBtn('designer-progetto#impianto')}</h3><p class="hint">Impostazioni del file di impianto (<code>plant.yaml</code>): nome, edizione, server, percorsi e Python.</p><div id="plForm"></div></div>`;
+      plantForm(main.querySelector('#plForm'), () => draw()).catch((e) => { main.querySelector('#plForm').innerHTML = `<p class="pl-miss">${esc(e.message)}</p>`; });
     } else if (tab === 'security') {
       drawSecurity();
     } else {

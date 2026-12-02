@@ -63,6 +63,9 @@ pub struct Config {
     /// Directory del file di configurazione: i path relativi partono da qui.
     #[serde(skip)]
     pub base_dir: PathBuf,
+    /// Percorso del file di impianto (per la maschera Progetto → Impianto).
+    #[serde(skip)]
+    pub source: PathBuf,
     /// Contenuto del progetto (parte modificabile dal Designer).
     #[serde(skip)]
     pub project: Project,
@@ -1332,6 +1335,7 @@ impl Config {
         let mut cfg: Config =
             serde_yaml::from_str(&text).with_context(|| format!("parsing config {}", path.display()))?;
         cfg.base_dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        cfg.source = path.to_path_buf();
         Ok(cfg)
     }
 
@@ -1702,3 +1706,51 @@ mod tests {
         assert!(t.expand(&bad).is_err());
     }
 }
+
+/// Il file di impianto è stato creato automaticamente a questo avvio (la maschera si apre da sola).
+pub static PLANT_CREATED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Cerca accanto al programma (o nella cartella corrente) una cartella con il file indicato:
+/// serve a trovare interfaccia web e libreria standard in un repository o in un pacchetto.
+fn find_asset(dir: &str, marker: &str) -> Option<PathBuf> {
+    let mut bases: Vec<PathBuf> = vec![];
+    if let Ok(exe) = std::env::current_exe() {
+        bases.extend(exe.ancestors().skip(1).take(4).map(Path::to_path_buf));
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        bases.push(cwd);
+    }
+    bases.into_iter().map(|b| b.join(dir)).find(|d| d.join(marker).exists()).and_then(|d| d.canonicalize().ok())
+}
+
+/// Crea un file di impianto di base (e un progetto con il solo driver interno) quando manca:
+/// il server parte con un impianto vuoto da configurare dal Designer. Ritorna i file creati.
+pub fn create_default_plant(path: &Path) -> Result<Vec<String>> {
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+    std::fs::create_dir_all(&dir).with_context(|| format!("creazione cartella {}", dir.display()))?;
+    let q = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "''"));
+    let web = find_asset("web", "designer.html").map(|p| q(&p)).unwrap_or_else(|| "../web".into());
+    let lib = find_asset("stdlib", "symbols.json").map(|p| q(&p)).unwrap_or_else(|| "../stdlib".into());
+    let name = dir.canonicalize().ok().and_then(|d| d.file_name().map(|n| n.to_string_lossy().to_string())).filter(|n| n != "config").unwrap_or_else(|| "Nuovo impianto".into());
+    let text = format!(
+        "# File di impianto creato automaticamente (il file indicato all'avvio non esisteva).\n\
+         # Tag, PLC, viste e logiche si configurano dal Designer: http://<server>:8080/designer.html\n\
+         plant:\n  name: {name:?}\n  description: \"\"\n\n\
+         # edition: full            # tag | scada | wcs | scada-sim | scada-wcs | full\n\n\
+         server:\n  bind: 0.0.0.0:8080\n  database: wcs.db\n  web_root: {web}\n  library_dir: {lib}\n  views_dir: views\n  symbols_dir: symbols\n  designer: true\n  retention_days: 30\n\n\
+         scripting:\n  python: python3\n  module: scripts          # un file per funzione: nome.py → def nome(payload, ctx)\n\n\
+         # I PLC si definiscono dal Designer → Progetto → Driver PLC (salvati in project.yaml).\n\
+         project_file: project.yaml\nrules_dir: rules\n"
+    );
+    std::fs::write(path, text).with_context(|| format!("scrittura {}", path.display()))?;
+    PLANT_CREATED.store(true, std::sync::atomic::Ordering::Relaxed);
+    let mut made = vec![path.display().to_string()];
+    std::fs::create_dir_all(dir.join("scripts"))?;
+    let proj = dir.join("project.yaml");
+    if !proj.exists() {
+        std::fs::write(&proj, "# Progetto gestito dal Designer.\ndrivers:\n- name: INTERNO\n  description: Variabili interne (setpoint, modalità…)\n  protocol: sim\n  poll_ms: 250\ntags: []\n")?;
+        made.push(proj.display().to_string());
+    }
+    Ok(made)
+}
+

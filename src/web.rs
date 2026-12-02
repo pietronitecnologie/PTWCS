@@ -57,6 +57,7 @@ pub fn router(app: Arc<AppState>) -> Router {
         .route("/api/project/backups/{file}/restore", post(project_restore))
         .route("/api/project/udt_preview", post(udt_preview))
         .route("/api/areas", get(areas_summary))
+        .route("/api/plant", get(plant_get).put(plant_put))
         .route("/api/library", get(library))
         .route("/api/library/udts", axum::routing::put(library_udts_put))
         .route("/api/taglib/text", post(taglib_text))
@@ -176,6 +177,7 @@ pub fn required_perm(method: &axum::http::Method, path: &str) -> Option<&'static
         ("scripts", false) if path == "/api/scripts/check" => "designer",
         ("scripts", false) => "scripts.edit",
         ("library", false) => "designer.project",
+        ("plant", true) => "designer",
         ("rules", true) | ("sorting", true) | ("library", _) | ("drivers", _) | ("taglib", _) => "designer",
         ("rules", false) if path.ends_with("/test") => "designer",
         ("rules", false) => "rules.edit",
@@ -913,6 +915,150 @@ struct TextReq {
 /// Testo (YAML/JSON) → libreria validata, da unire al progetto o alla libreria standard.
 async fn taglib_parse(Json(r): Json<TextReq>) -> R<Json<crate::taglib::TagLibrary>> {
     crate::taglib::parse(&r.text).map(Json).map_err(|e| bad(format!("{e:#}")))
+}
+
+/// Impostazioni del file di impianto (plant.yaml) per la maschera Progetto → Impianto,
+/// con l'elenco dei dati mancanti o non validi.
+async fn plant_get(State(app): S) -> Json<J> {
+    let cfg = app.cfg();
+    let text = std::fs::read_to_string(&cfg.source).unwrap_or_default();
+    let raw: serde_yaml::Value = serde_yaml::from_str(&text).unwrap_or(serde_yaml::Value::Null);
+    let configured_edition = raw.get("edition").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let s = &cfg.server;
+    let mut missing: Vec<J> = vec![];
+    let mut need = |field: &str, msg: String, required: bool| missing.push(json!({"field": field, "message": msg, "required": required}));
+    if cfg.plant.name.trim().is_empty() || cfg.plant.name == "Nuovo impianto" {
+        need("name", "dare un nome all'impianto".into(), true);
+    }
+    if cfg.plant.description.trim().is_empty() {
+        need("description", "descrizione dell'impianto (facoltativa)".into(), false);
+    }
+    if !cfg.resolve(&s.web_root).join("designer.html").exists() {
+        need("web_root", format!("cartella dell'interfaccia web non trovata: {}", cfg.resolve(&s.web_root).display()), true);
+    }
+    if !app.library_dir.join("symbols.json").exists() {
+        need("library_dir", format!("libreria standard non trovata: {}", app.library_dir.display()), true);
+    }
+    let py_ok = std::process::Command::new(&cfg.scripting.python).arg("--version").output().is_ok_and(|o| o.status.success());
+    if !py_ok {
+        need("python", format!("interprete Python '{}' non trovato", cfg.scripting.python), true);
+    }
+    if let Some(m) = &cfg.scripting.module
+        && !cfg.resolve(m).exists()
+    {
+        need("module", format!("cartella degli script non trovata: {}", cfg.resolve(m).display()), false);
+    }
+    if cfg.drivers.is_empty() {
+        need("drivers", "nessun PLC definito: aggiungili in Progetto → Driver PLC".into(), false);
+    }
+    Json(json!({
+        "path": cfg.source.canonicalize().unwrap_or(cfg.source.clone()).display().to_string(),
+        "created": crate::config::PLANT_CREATED.load(std::sync::atomic::Ordering::Relaxed),
+        "missing": missing,
+        "plant": {"name": cfg.plant.name, "description": cfg.plant.description},
+        "edition": configured_edition, "edition_active": app.edition.name, "edition_locked": app.edition.locked,
+        "server": {"bind": s.bind, "database": s.database, "web_root": s.web_root, "library_dir": s.library_dir, "views_dir": s.views_dir,
+                   "symbols_dir": s.symbols_dir, "designer": s.designer, "retention_days": s.retention_days},
+        "scripting": {"python": cfg.scripting.python, "module": cfg.scripting.module},
+    }))
+}
+
+#[derive(Deserialize)]
+struct PlantReq {
+    name: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    edition: String,
+    bind: String,
+    database: String,
+    web_root: String,
+    library_dir: String,
+    #[serde(default)]
+    designer: Option<bool>,
+    retention_days: u32,
+    python: String,
+    #[serde(default)]
+    module: String,
+}
+
+/// Salva le impostazioni nel file di impianto (copia in plant.yaml.bak). Valgono dal prossimo avvio.
+async fn plant_put(State(app): S, Json(r): Json<PlantReq>) -> R<Json<J>> {
+    require_designer(&app)?;
+    if r.name.trim().is_empty() {
+        return Err(bad("il nome dell'impianto è obbligatorio"));
+    }
+    if r.bind.parse::<std::net::SocketAddr>().is_err() {
+        return Err(bad(format!("indirizzo di ascolto non valido: '{}' (es. 0.0.0.0:8080)", r.bind)));
+    }
+    if !r.edition.trim().is_empty() {
+        crate::edition::Modules::parse(&r.edition).map_err(|e| bad(format!("{e:#}")))?;
+    }
+    if r.retention_days == 0 {
+        return Err(bad("conservazione dello storico: almeno 1 giorno"));
+    }
+    for (what, v) in [("database", &r.database), ("interfaccia web", &r.web_root), ("libreria", &r.library_dir), ("Python", &r.python)] {
+        if v.trim().is_empty() {
+            return Err(bad(format!("{what}: valore mancante")));
+        }
+    }
+    let cfg = app.cfg();
+    let path = cfg.source.clone();
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut doc: serde_yaml::Value = serde_yaml::from_str(&text).unwrap_or(serde_yaml::Value::Mapping(Default::default()));
+    if !doc.is_mapping() {
+        doc = serde_yaml::Value::Mapping(Default::default());
+    }
+    let set = |doc: &mut serde_yaml::Value, sec: Option<&str>, k: &str, v: serde_yaml::Value| {
+        let m = doc.as_mapping_mut().expect("mappa");
+        let target = match sec {
+            Some(sec) => {
+                let e = m.entry(sec.into()).or_insert_with(|| serde_yaml::Value::Mapping(Default::default()));
+                if !e.is_mapping() {
+                    *e = serde_yaml::Value::Mapping(Default::default());
+                }
+                e.as_mapping_mut().expect("mappa")
+            }
+            None => m,
+        };
+        target.insert(k.into(), v);
+    };
+    let st = |v: &str| serde_yaml::Value::String(v.trim().to_string());
+    set(&mut doc, Some("plant"), "name", st(&r.name));
+    set(&mut doc, Some("plant"), "description", st(&r.description));
+    if r.edition.trim().is_empty() {
+        doc.as_mapping_mut().expect("mappa").remove("edition");
+    } else {
+        set(&mut doc, None, "edition", st(&r.edition));
+    }
+    set(&mut doc, Some("server"), "bind", st(&r.bind));
+    set(&mut doc, Some("server"), "database", st(&r.database));
+    set(&mut doc, Some("server"), "web_root", st(&r.web_root));
+    set(&mut doc, Some("server"), "library_dir", st(&r.library_dir));
+    set(&mut doc, Some("server"), "designer", serde_yaml::Value::Bool(r.designer.unwrap_or(true)));
+    set(&mut doc, Some("server"), "retention_days", serde_yaml::Value::Number(r.retention_days.into()));
+    set(&mut doc, Some("scripting"), "python", st(&r.python));
+    if r.module.trim().is_empty() {
+        if let Some(sc) = doc.get_mut("scripting").and_then(|v| v.as_mapping_mut()) {
+            sc.remove("module");
+        }
+    } else {
+        set(&mut doc, Some("scripting"), "module", st(&r.module));
+    }
+    // il file risultante deve essere leggibile dal server
+    let out = format!("# File di impianto (modificato dal Designer → Progetto → Impianto). Vale dal prossimo avvio.\n{}", serde_yaml::to_string(&doc).map_err(|e| bad(e.to_string()))?);
+    serde_yaml::from_str::<crate::config::Config>(&out).map_err(|e| bad(format!("file di impianto non valido: {e}")))?;
+    if path.exists() {
+        let _ = std::fs::copy(&path, path.with_extension("yaml.bak"));
+    }
+    let tmp = path.with_extension("yaml.tmp");
+    std::fs::write(&tmp, &out)?;
+    std::fs::rename(&tmp, &path)?;
+    if !r.module.trim().is_empty() {
+        let _ = std::fs::create_dir_all(cfg.resolve(r.module.trim()));
+    }
+    app.audit_ext("designer", "plant_settings", &path.display().to_string(), None, None, format!("impostazioni dell'impianto '{}' salvate", r.name.trim()));
+    Ok(Json(json!({"ok": true, "restart": true, "path": path.display().to_string()})))
 }
 
 async fn areas_summary(State(app): S) -> Json<J> {

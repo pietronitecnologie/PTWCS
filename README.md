@@ -250,7 +250,7 @@ Runtime → **WCS** (`#/wcs/<magazzino>`), configurazione nel Designer → Proge
                                     PLC                        WMS (REST)
 ```
 
-Il **file di impianto** `config/plant.yaml` contiene server, scripting ed edizione, e si scrive a mano. I **PLC** (driver S7, Modbus, OPC UA, EtherNet/IP, interni) si definiscono dal Designer (*Progetto → Driver PLC*, con prova di connessione) e stanno in `project.yaml`; una sezione `drivers:` in `plant.yaml` è ancora letta e un PLC del progetto con lo stesso nome la sostituisce.
+Il **file di impianto** `config/plant.yaml` contiene server, scripting ed edizione; si modifica dal Designer (*Progetto → 🏭 Impianto*) o a mano. Se manca, il server ne crea uno di base e parte con un impianto vuoto. I **PLC** (driver S7, Modbus, OPC UA, EtherNet/IP, interni) si definiscono dal Designer (*Progetto → Driver PLC*, con prova di connessione) e stanno in `project.yaml`; una sezione `drivers:` in `plant.yaml` è ancora letta e un PLC del progetto con lo stesso nome la sostituisce.
 
 Il **progetto** `config/project.yaml` contiene aree, scan class, UDT, tag, punti di decisione, classi, WMS e timer, ed è gestito dal Designer. I salvataggi sono validati per intero: indirizzi, riferimenti, ruoli del telegramma. Prima di sovrascrivere il progetto viene fatto un backup.
 

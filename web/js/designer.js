@@ -1346,13 +1346,15 @@ async function init() {
   if (info.edition && info.edition.name !== 'full') $('.wstabs').insertAdjacentHTML('beforebegin', `<span class="chip edition" title="Edizione del runtime">${esc(info.edition.label)}</span>`);
   await Promise.all([mod.scada ? loadViews() : null, mod.scada ? loadSymbols() : null, loadTags(), loadProject()]);
   live.connect();
-  if (!mod.scada) { showWorkspace(WS_LIST.some(([k]) => k === localStorage.getItem('designer.ws')) ? localStorage.getItem('designer.ws') : 'tags'); return; }
+  if (!mod.scada) { showWorkspace(WS_LIST.some(([k]) => k === localStorage.getItem('designer.ws')) ? localStorage.getItem('designer.ws') : 'tags'); import('./plantform.js').then((m) => m.plantCheck()).catch(() => {}); return; }
   refreshAll();
   const last = localStorage.getItem('designer.view');
   const start = S.views.find((v) => v.id === last) || S.views.find((v) => v.home) || S.views.find((v) => !v.faceplate) || S.views[0];
   if (start) { await openView(start.id); fit(); drawOverlay(); }
   const ws = localStorage.getItem('designer.ws');
   if (ws && ws !== 'views' && WS_LIST.some(([k]) => k === ws)) showWorkspace(ws);
+  // file di impianto nuovo o incompleto: maschera per completarlo
+  import('./plantform.js').then((m) => m.plantCheck()).catch(() => {});
 }
 export { loadTags, S as designerState };
 init().catch((e) => toast(e.message, 'error'));
