@@ -31,6 +31,7 @@ Si usa da browser e ha due applicazioni:
 
 ## Installazione
 
+- [Simulazione lato PLC](plc-simulazione.md): collegare il programma PLC (S7-1500, S7-1200, PLCSIM Advanced) alla simulazione con il DB di mapping, senza modificare la logica
 - [Edizioni e distribuzione](distribuzione.md): Tag + SCADA, Tag + WCS, Tag + SCADA + Simulazione…, creazione dei pacchetti
 
 ## Aiuto contestuale

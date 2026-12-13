@@ -1,0 +1,140 @@
+// =====================================================================================
+// IN-SSW – Mapping degli ingressi per la simulazione (S7-1500 / S7-1200 / PLCSIM Advanced)
+//
+// Il programma continua a leggere gli ingressi %I come in produzione. All'inizio di OB1
+// il blocco "SSW_SimInputs" ricopia nell'immagine degli ingressi i valori che il layer
+// fisico di IN-SSW scrive nel DB "SSW_In" (stessa disposizione degli ingressi:
+// %I x.y  ↔  "SSW_In" DBX x.y,  %IW n  ↔  "SSW_In" DBW n). Senza simulazione, o se
+// IN-SSW si ferma (watchdog sull'heartbeat), gli ingressi restano quelli reali e il DB
+// ne è lo specchio.
+//
+// Blocchi:
+//   "SSW_Sim"        DB di controllo (scritto da IN-SSW: Active, Heartbeat)
+//   "SSW_In"         DB di mapping: immagine degli ingressi simulati, byte per byte
+//   "SSW_Mask"       maschera facoltativa: bit a 1 = ingresso simulato (gli altri restano reali)
+//   "SSW_SimInputs"  FB da chiamare per primo in OB1
+//
+// Uso (dettagli nel manuale IN-SSW: «Simulazione lato PLC»):
+//   1. Origini esterne → aggiungi questo file → Genera blocchi dall'origine.
+//   2. Numeri dei DB consigliati: SSW_In = DB900, SSW_Sim = DB901, SSW_Mask = DB902
+//      (Proprietà del blocco → Numero: manuale). L'accesso ottimizzato è già disattivato.
+//   3. CPU → Protezione e sicurezza → Meccanismi di connessione: «Consenti accesso PUT/GET».
+//   4. OB1, prima riga:
+//        "SSW_SimInputs_DB"(SimEnable := TRUE);     // FALSE (o un parametro) in produzione
+//   5. Se gli ingressi usati superano %IB127 aumentare la dimensione di IB e Mask.
+//
+// Indirizzi per IN-SSW (con i numeri consigliati):
+//   SSW_Sim.Active     DB901.DBX0.0   bool  scrivibile  → Fisica: «tag simulazione attiva»
+//   SSW_Sim.SimOn      DB901.DBX0.1   bool  sola lettura: il PLC usa gli ingressi simulati
+//   SSW_Sim.WdExpired  DB901.DBX0.2   bool  sola lettura: watchdog scaduto
+//   SSW_Sim.Heartbeat  DB901.DBW2     i16   scrivibile  → Fisica: «tag heartbeat»
+//   sensore su %I x.y  DB900.DBXx.y   bool  scrivibile  (es. %I2.3 → DB900.DBX2.3)
+//   analogico %IW n    DB900.DBWn     i16/u16 scrivibile (es. %IW64 → DB900.DBW64)
+//   attuatori          %Q x.y / %QW n direttamente (IN-SSW li legge soltanto)
+//
+// Note:
+//   - Vale per l'immagine di processo aggiornata prima di OB1. Non copre gli accessi
+//     diretti alla periferia (%I x.y:P) né gli ingressi assegnati a immagini parziali
+//     aggiornate da altri OB.
+//   - Sicurezza: in produzione SimEnable = FALSE. Anche se qualcuno scrivesse i DB, gli
+//     ingressi reali non vengono toccati. Con SimEnable = TRUE serve comunque che IN-SSW
+//     tenga Active vero e l'heartbeat vivo: se si ferma, dopo WatchdogMs si torna al reale.
+//   - Con questo metodo la CPU gira a tempo reale: in IN-SSW lasciare il fattore tempo ×1.
+// =====================================================================================
+
+DATA_BLOCK "SSW_Sim"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 1.0
+NON_RETAIN
+   STRUCT
+      Active : Bool;      // DBX0.0  IN-SSW: simulazione in corso
+      SimOn : Bool;       // DBX0.1  PLC: ingressi simulati in uso
+      WdExpired : Bool;   // DBX0.2  PLC: heartbeat fermo oltre il watchdog
+      Heartbeat : Int;    // DBW2    IN-SSW: contatore incrementato ogni 0,5 s
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "SSW_In"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 1.0
+NON_RETAIN
+   STRUCT
+      IB : Array[0..127] of Byte;   // DBB n = %IB n  (DBX x.y = %I x.y, DBW n = %IW n)
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+DATA_BLOCK "SSW_Mask"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 1.0
+   STRUCT
+      Mask : Array[0..127] of Byte := [128(16#FF)];   // 1 = bit simulato, 0 = resta l'ingresso reale
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION_BLOCK "SSW_SimInputs"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+   VAR_INPUT
+      SimEnable : Bool;            // abilitazione: FALSE in produzione
+      FirstByte : DInt := 0;       // primo byte d'ingresso gestito (%IB)
+      Bytes : DInt := 128;         // numero di byte gestiti (max dimensione di SSW_In.IB)
+      UseMask : Bool := FALSE;     // TRUE = simula solo i bit a 1 di SSW_Mask
+      WatchdogMs : Time := T#2S;   // heartbeat fermo oltre questo tempo → ingressi reali
+   END_VAR
+   VAR_OUTPUT
+      SimActive : Bool;            // ingressi simulati in uso in questo ciclo
+      WatchdogExpired : Bool;
+   END_VAR
+   VAR
+      lastHb : Int;
+      tonWd : TON_TIME;
+      i : DInt;
+      last : DInt;
+      inByte : Byte;
+   END_VAR
+
+BEGIN
+	// watchdog: con Active vero l'heartbeat deve cambiare almeno ogni WatchdogMs
+	#tonWd(IN := "SSW_Sim".Active AND ("SSW_Sim".Heartbeat = #lastHb), PT := #WatchdogMs);
+	#lastHb := "SSW_Sim".Heartbeat;
+	#WatchdogExpired := #tonWd.Q;
+	#SimActive := #SimEnable AND "SSW_Sim".Active AND NOT #tonWd.Q;
+
+	#last := #FirstByte + #Bytes - 1;
+	IF #last > 127 THEN
+	    #last := 127;
+	END_IF;
+	FOR #i := MAX(IN1 := #FirstByte, IN2 := 0) TO #last DO
+	    #inByte := PEEK(area := 16#81, dbNumber := 0, byteOffset := #i);   // %IB i (immagine di processo)
+	    IF #SimActive THEN
+	        IF #UseMask THEN
+	            POKE(area := 16#81, dbNumber := 0, byteOffset := #i,
+	                 value := (#inByte AND NOT "SSW_Mask".Mask[#i]) OR ("SSW_In".IB[#i] AND "SSW_Mask".Mask[#i]));
+	        ELSE
+	            POKE(area := 16#81, dbNumber := 0, byteOffset := #i, value := "SSW_In".IB[#i]);
+	        END_IF;
+	    ELSE
+	        // senza simulazione il DB rispecchia gli ingressi reali (diagnostica, passaggio senza salti)
+	        "SSW_In".IB[#i] := #inByte;
+	    END_IF;
+	END_FOR;
+
+	"SSW_Sim".SimOn := #SimActive;
+	"SSW_Sim".WdExpired := #tonWd.Q;
+END_FUNCTION_BLOCK
+
+// Istanza da usare in OB1
+DATA_BLOCK "SSW_SimInputs_DB"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 1.0
+NON_RETAIN
+"SSW_SimInputs"
+BEGIN
+END_DATA_BLOCK
+
+// Esempio OB1:
+//   "SSW_SimInputs_DB"(SimEnable := "Config".SimEnable);   // prima di tutta la logica
+//   ... resto del programma invariato: legge %I come in produzione ...

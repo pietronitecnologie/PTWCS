@@ -1,7 +1,10 @@
-# Blocchi PLC per il layer fisico di IN-SSW
+# Blocchi PLC per la simulazione di IN-SSW
 
-- `tia/SimIO.scl` – S7-1500 / PLCSIM Advanced: DB `SimIO` (ingressi simulati scritti da IN-SSW,
-  attivo e heartbeat), DB `In` (immagine ingressi usata dal programma) e `FB_SimIO` che sceglie
-  tra ingressi reali e simulati con watchdog.
+- `tia/SSW_SimMap.scl` – **consigliato**. S7-1500 / S7-1200 / PLCSIM Advanced: DB di mapping `SSW_In`
+  (stessa disposizione degli ingressi: `%I x.y` ↔ `DBX x.y`), DB di controllo `SSW_Sim` (attivo,
+  heartbeat), maschera `SSW_Mask` e FB `SSW_SimInputs` da chiamare per primo in OB1: in simulazione
+  ricopia `SSW_In` negli ingressi, così il programma continua a leggere `%I` senza modifiche.
+- `tia/SimIO.scl` – variante per programmi che leggono un'immagine strutturata (`"In".V.*`) invece di `%I`.
+- `plcsim-bridge/` – ponte Windows verso l'API di PLCSIM Advanced (scrittura diretta di `%I`).
 
-Istruzioni complete nel manuale: **Designer – Fisica** (`web/manual/designer-fisica.md`).
+Istruzioni complete nel manuale: **Simulazione lato PLC** (`web/manual/plc-simulazione.md`).

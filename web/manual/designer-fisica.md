@@ -335,6 +335,8 @@ I componenti con errori sono esclusi; il resto del modello funziona.
 
 ## PLC S7-1500 e PLCSIM Advanced
 
+> Guida completa, con il **DB di mapping** `SSW_SimMap.scl` che lascia il programma invariato su `%I`: [Simulazione lato PLC](plc-simulazione.md).
+
 Il PLC non deve leggere i sensori direttamente da `%I`, ma da un'immagine degli ingressi che in collaudo arriva dalla simulazione. Il file **`plc/tia/SimIO.scl`** del progetto contiene:
 
 | Blocco | Contenuto |

@@ -538,7 +538,7 @@ Il programma PLC resta quello di produzione.
 - guasti: avaria motore, fotocellula bloccata, scanner guasto, deviatore o fermo bloccati, unità incastrata o rimossa, sorgente forzata;
 - ogni comando va nell'audit.
 
-**PLC:** `plc/tia/SimIO.scl` per S7-1500 / PLCSIM Advanced. Contiene il DB `SimIO` scritto da IN-SSW, l'immagine `In` e `FB_SimIO`, che sceglie tra ingressi reali e simulati con abilitazione e watchdog.
+**PLC:** `plc/tia/SSW_SimMap.scl` (consigliato) per S7-1500 / S7-1200 / PLCSIM Advanced: DB di mapping `SSW_In` con la stessa disposizione degli ingressi e FB `SSW_SimInputs`, da chiamare per primo in OB1, che in simulazione lo ricopia in `%I` (con abilitazione, maschera e watchdog): il programma resta invariato. Guida passo per passo nel manuale, pagina [Simulazione lato PLC](web/manual/plc-simulazione.md). In alternativa `plc/tia/SimIO.scl` per programmi che leggono un'immagine strutturata.
 
 **Demo grande – hub di smistamento pacchi:** `python3 tools/build_demo_hub.py`, poi `cargo run --release --bin plc_hub`.
 - **Impianto**: 69 nastri, 53 fotocellule, 3 scanner, 15 deviatori, 6 linee in 3 aree.
@@ -593,6 +593,7 @@ Il manuale è in Markdown in [`web/manual/`](web/manual/index.md) e si legge anc
 | [Designer – Smistamento](web/manual/designer-smistamento.md) | protocollo, handshake, regole, classi, WMS |
 | [Designer – Progetto](web/manual/designer-progetto.md) | aree, scan class, timer, magazzini, driver |
 | [Designer – Script](web/manual/designer-script.md) | script Python, editor, test |
+| [Simulazione lato PLC](web/manual/plc-simulazione.md) | collegare il PLC (anche PLCSIM Advanced) alla simulazione con il DB di mapping |
 | [Edizioni e distribuzione](web/manual/distribuzione.md) | edizioni del runtime, pacchetti con `tools/dist.sh` |
 
 ## Protocolli e indirizzi
