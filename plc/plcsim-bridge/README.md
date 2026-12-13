@@ -43,7 +43,7 @@ Adatta `PlcsimApiDir` alla cartella della versione installata (contiene `Siemens
    PlcsimBridge.exe bridge.json
    ```
    Se l'istanza è spenta il ponte la accende e la mette in RUN (`powerOnAndRun`). Se cade, si ricollega.
-3. In IN-SSW (`plant.yaml`) aggiungi un driver `modbus` verso il PC con il ponte, per esempio `PLCSIM_IO`, porta 5030. Crea i tag dei sensori e degli attuatori con gli indirizzi della tabella sopra, segnando `writable: true` sui sensori.
+3. In IN-SSW, dal Designer → Progetto → 🔌 Driver PLC, aggiungi un PLC **Modbus TCP** verso il PC con il ponte, per esempio `PLCSIM_IO`, porta 5030. Crea i tag dei sensori e degli attuatori con gli indirizzi della tabella sopra, con **R/W** attivo sui sensori.
 4. Nel Designer, workspace **⚛ Fisica**:
    - spunta `PLCSIM_IO` tra i **driver simulabili**;
    - imposta **Tag fattore tempo** a un tag `hr:60000` (es. `PLCSIM.Scale`, `u16`, scrivibile). Così, cambiando il fattore tempo della simulazione, anche il PLC virtuale accelera o rallenta.

@@ -379,7 +379,7 @@ Con PLCSIM Advanced si può fare a meno del DB `SimIO`: il **ponte** `plc/plcsim
 
 Passi:
 1. Avvia il ponte sul PC con PLCSIM Advanced.
-2. Aggiungi in `plant.yaml` un driver `modbus` verso il ponte (porta 5030) e spuntalo tra i **driver simulabili**.
+2. Nel Designer → Progetto → 🔌 Driver PLC aggiungi un PLC **Modbus TCP** verso il ponte (IP del PC con PLCSIM Advanced, porta 5030) e spuntalo tra i **driver simulabili** (⚛ Fisica).
 3. Imposta **Tag fattore tempo PLC** su un tag `hr:60000` scrivibile. Così, cambiando il fattore tempo nella pagina Simulazione, anche la CPU virtuale accelera o rallenta e i tempi del PLC (timer, timeout) restano coerenti con la fisica.
 4. Per lo SCADA (DB, allarmi, diagnostica) continua a usare il driver `s7` verso la CPU virtuale.
 
