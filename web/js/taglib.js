@@ -33,7 +33,7 @@ export function exportDialog(src) {
     ['⬆ Salva file', 'primary', async (b) => {
       const t = await build(b);
       if (!t) return false;
-      saveText(`${fileName(b.querySelector('#xlName').value)}.ptlib.yaml`, t);
+      saveText(`${fileName(b.querySelector('#xlName').value)}.insswlib.yaml`, t);
       toast('Libreria esportata', 'ok');
     }]], { wide: true });
   const all = (v) => m.querySelectorAll('[data-ty]').forEach((c) => (c.checked = v));
@@ -57,8 +57,8 @@ export function exportDialog(src) {
 export function importDialog(dst) {
   let lib = null;
   const m = modal(dst.title || 'Importa libreria tag', `
-    <div class="row"><input type="file" id="ilFile" accept=".yaml,.yml,.json,.txt,.ptlib"><span class="muted">oppure incolla il testo</span></div>
-    <textarea id="ilText" class="mono" rows="8" style="width:100%" placeholder="format: ptwcs-tag-library&#10;udt_types:&#10;  - name: …"></textarea>
+    <div class="row"><input type="file" id="ilFile" accept=".yaml,.yml,.json,.txt"><span class="muted">oppure incolla il testo</span></div>
+    <textarea id="ilText" class="mono" rows="8" style="width:100%" placeholder="format: inssw-tag-library&#10;udt_types:&#10;  - name: …"></textarea>
     <div class="row"><button class="small" id="ilParse">🔍 Analizza</button><span class="grow"></span>
       <label>Nomi già presenti <select id="ilMode"><option value="replace">sostituisci</option><option value="skip">salta</option><option value="rename">rinomina (_2, _3…)</option></select></label></div>
     <div id="ilPrev"></div>`,

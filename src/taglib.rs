@@ -2,7 +2,7 @@
 //! reimportabili tra progetti o nella libreria standard dello SCADA.
 //!
 //! ```yaml
-//! format: ptwcs-tag-library
+//! format: inssw-tag-library
 //! version: 1
 //! name: Libreria motori
 //! udt_types:
@@ -22,7 +22,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
-pub const FORMAT: &str = "ptwcs-tag-library";
+pub const FORMAT: &str = "inssw-tag-library";
+/// Formato prima del cambio di nome (accettato in lettura).
+pub const FORMAT_OLD: &str = "ptwcs-tag-library";
 
 fn format() -> String {
     FORMAT.into()
@@ -83,7 +85,7 @@ pub fn parse(text: &str) -> Result<TagLibrary> {
         serde_yaml::Value::Mapping(_) => serde_yaml::from_value::<TagLibrary>(v).context("libreria")?,
         _ => bail!("il testo non contiene una libreria di tag"),
     };
-    if lib.format != FORMAT {
+    if lib.format != FORMAT && lib.format != FORMAT_OLD {
         bail!("formato '{}' non riconosciuto (atteso {FORMAT})", lib.format);
     }
     validate(&lib)?;
@@ -174,7 +176,7 @@ mod tests {
     use super::*;
 
     const TXT: &str = r#"
-format: ptwcs-tag-library
+format: inssw-tag-library
 name: Prova
 udt_types:
   - name: Motore

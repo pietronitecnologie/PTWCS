@@ -2,7 +2,7 @@
 //! scritti (fotocellula, scanner, contatore del pozzo), deviatore, heartbeat e
 //! "simulazione attiva", protezione dei driver non abilitati alla simulazione.
 use std::time::Duration;
-use wcs_scada::{app, config::Config, value::Value};
+use in_ssw::{app, config::Config, value::Value};
 
 async fn wait(cond: impl Fn() -> bool) -> bool {
     for _ in 0..200 {

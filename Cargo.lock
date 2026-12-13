@@ -1961,6 +1961,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "in-ssw"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "argon2",
+ "async-opcua",
+ "async-trait",
+ "axum",
+ "bytes",
+ "chrono",
+ "futures",
+ "hex",
+ "password-hash",
+ "rand 0.10.4",
+ "regex",
+ "reqwest",
+ "rseip",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sha2",
+ "tokio",
+ "tokio-modbus",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "in-ssw-client"
+version = "0.1.0"
+dependencies = [
+ "dirs",
+ "gtk",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tao",
+ "ureq",
+ "wry",
+]
+
+[[package]]
 name = "indexmap"
 version = "1.9.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3070,20 +3114,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
-]
-
-[[package]]
-name = "ptwcs-client"
-version = "0.1.0"
-dependencies = [
- "dirs",
- "gtk",
- "rfd",
- "serde",
- "serde_json",
- "tao",
- "ureq",
- "wry",
 ]
 
 [[package]]
@@ -4842,36 +4872,6 @@ dependencies = [
  "dlib",
  "log",
  "pkg-config",
-]
-
-[[package]]
-name = "wcs_scada"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "argon2",
- "async-opcua",
- "async-trait",
- "axum",
- "bytes",
- "chrono",
- "futures",
- "hex",
- "password-hash",
- "rand 0.10.4",
- "regex",
- "reqwest",
- "rseip",
- "rusqlite",
- "serde",
- "serde_json",
- "serde_yaml",
- "sha2",
- "tokio",
- "tokio-modbus",
- "tower-http 0.7.1",
- "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]

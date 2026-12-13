@@ -1,7 +1,7 @@
 //! Test del magazzino automatico: allocazione, telegramma missioni Start/Busy/Done
 //! verso il traslo (simulato scrivendo i tag lato PLC), deposito e prelievo.
 use std::time::Duration;
-use wcs_scada::{app, config::Config, value::Value};
+use in_ssw::{app, config::Config, value::Value};
 
 async fn wait(cond: impl Fn() -> bool) -> bool {
     for _ in 0..100 {
@@ -60,7 +60,7 @@ warehouses:\n- {{ name: W, aisles: [ {{ name: '1', crane: K1 }}, {{ name: '2', c
     // PLC: missione completata
     a.db.write("K1.Done", id.clone()).await.unwrap();
     a.db.write("K1.Busy", Value::Bool(false)).await.unwrap();
-    assert!(wait(|| w.find("LU1").is_some_and(|(_, l)| l.state == wcs_scada::warehouse::LocState::Occupied)).await, "cella non occupata");
+    assert!(wait(|| w.find("LU1").is_some_and(|(_, l)| l.state == in_ssw::warehouse::LocState::Occupied)).await, "cella non occupata");
 
     // prelievo verso una baia
     let m = w.create_outbound(Some("LU1"), Some("B2"), &[]).unwrap();
@@ -113,11 +113,11 @@ warehouses:\n- {{ name: W, aisles: [ {{ name: '1', crane: D1, slots: 2, pair_wai
     assert!(wait(|| a.db.value("D1.Start") == Value::Bool(false)).await);
     // il posto 2 termina per primo, poi il posto 1
     a.db.write("D1.Done2", m2).await.unwrap();
-    assert!(wait(|| w.find("B").is_some_and(|(_, l)| l.state == wcs_scada::warehouse::LocState::Occupied)).await);
-    assert_eq!(w.find("A").unwrap().1.state, wcs_scada::warehouse::LocState::Reserved);
+    assert!(wait(|| w.find("B").is_some_and(|(_, l)| l.state == in_ssw::warehouse::LocState::Occupied)).await);
+    assert_eq!(w.find("A").unwrap().1.state, in_ssw::warehouse::LocState::Reserved);
     a.db.write("D1.Done", m1).await.unwrap();
     a.db.write("D1.Busy", Value::Bool(false)).await.unwrap();
-    assert!(wait(|| w.find("A").is_some_and(|(_, l)| l.state == wcs_scada::warehouse::LocState::Occupied)).await);
+    assert!(wait(|| w.find("A").is_some_and(|(_, l)| l.state == in_ssw::warehouse::LocState::Occupied)).await);
     assert_eq!(w.summary()["missions"]["in_hour"], 2);
 }
 
@@ -145,7 +145,7 @@ fn crane_plc(a: std::sync::Arc<app::AppState>, crane: &'static str) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn wcs_abc_orders_priorities_and_reorg() {
-    use wcs_scada::warehouse::{LuInfo, OrderLineReq, OrderReq};
+    use in_ssw::warehouse::{LuInfo, OrderLineReq, OrderReq};
     let dir = std::env::temp_dir().join(format!("wcs_wh3_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -203,11 +203,11 @@ strategy: {{ abc: true, a_zone_pct: 0.2, b_zone_pct: 0.3 }}, reorg: {{ enabled: 
     assert_eq!(lus, ["F1", "F2"]);
     idle().await;
     let o = w.orders().into_iter().find(|x| x.id == o.id).unwrap();
-    assert_eq!(o.state, wcs_scada::warehouse::OrderState::Done);
+    assert_eq!(o.state, in_ssw::warehouse::OrderState::Done);
     assert_eq!(o.lines[0].picked, 20.0);
     // ordine senza giacenza: in attesa
     let o2 = w.create_order(OrderReq { reference: String::new(), bay: None, priority: None, lines: vec![OrderLineReq { sku: "ZZ".into(), qty: 1.0 }] }, &[]).unwrap();
-    assert_eq!(o2.state, wcs_scada::warehouse::OrderState::Waiting);
+    assert_eq!(o2.state, in_ssw::warehouse::OrderState::Waiting);
     w.order_action(o2.id, "close", None).unwrap();
 
     // dopo i prelievi F è classe A: la riorganizzazione porta F3 in zona A
@@ -219,7 +219,7 @@ strategy: {{ abc: true, a_zone_pct: 0.2, b_zone_pct: 0.3 }}, reorg: {{ enabled: 
     assert!(plan.after.misplaced < plan.before.misplaced);
     let created = w.reorg_now(None, 1, &[]);
     assert_eq!(created.len(), 1);
-    assert_eq!(created[0].kind, wcs_scada::warehouse::MissionKind::Move);
+    assert_eq!(created[0].kind, in_ssw::warehouse::MissionKind::Move);
     idle().await;
     assert_eq!(zone("F3"), "A");
     assert_eq!(a.db.value("K1.Type"), Value::Int(3));

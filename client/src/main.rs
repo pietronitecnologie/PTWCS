@@ -8,7 +8,7 @@
 //! - link "nuova finestra" (manuale, Designer ↗) in finestre del client; download nella
 //!   cartella Download; scorciatoie F5, F11, Ctrl+±0, Ctrl+L, Ctrl+N.
 //!
-//! Uso: ptwcs-client [--server URL] [--runtime | --designer] [--kiosk] [--launcher]
+//! Uso: in-ssw-client [--server URL] [--runtime | --designer] [--kiosk] [--launcher]
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -60,8 +60,20 @@ struct Recent {
     ts: u64,
 }
 
+/// Cartella dei dati del client; quella del vecchio nome (ptwcs-client) viene spostata qui
+/// al primo avvio, così server memorizzati, login e preferenze restano.
+fn app_dir(base: Option<std::path::PathBuf>) -> std::path::PathBuf {
+    let base = base.unwrap_or_else(std::env::temp_dir);
+    let new = base.join("in-ssw-client");
+    let old = base.join("ptwcs-client");
+    if !new.exists() && old.exists() {
+        let _ = std::fs::rename(&old, &new);
+    }
+    new
+}
+
 fn config_path() -> PathBuf {
-    dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("ptwcs-client").join("config.json")
+    app_dir(dirs::config_dir()).join("config.json")
 }
 
 fn load_config() -> Config {
@@ -310,7 +322,7 @@ impl Client {
                 let Some(path) = file_dialog(true, "Salva il progetto", &def) else {
                     return reply(&proxy, serde_json::json!({"ok": false, "cancel": true}));
                 };
-                let path = if path.extension().is_none() { path.with_extension("ptwcs") } else { path };
+                let path = if path.extension().is_none() { path.with_extension("inssw") } else { path };
                 std::thread::spawn(move || {
                     let r = project::export(&sess, &url, &path);
                     if r["ok"] == true {
@@ -362,7 +374,7 @@ impl Client {
     }
 }
 
-/// Dialogo nativo per aprire o salvare un file .ptwcs (`def` = cartella e nome proposti).
+/// Dialogo nativo per aprire o salvare un file di progetto .inssw (si aprono anche i vecchi .ptwcs); `def` = cartella e nome proposti.
 #[cfg(target_os = "linux")]
 fn file_dialog(save: bool, title: &str, def: &std::path::Path) -> Option<PathBuf> {
     use gtk::prelude::*;
@@ -370,8 +382,9 @@ fn file_dialog(save: bool, title: &str, def: &std::path::Path) -> Option<PathBuf
     let ok = if save { "Salva" } else { "Apri" };
     let d = gtk::FileChooserDialog::with_buttons(Some(title), None::<&gtk::Window>, action, &[("Annulla", gtk::ResponseType::Cancel), (ok, gtk::ResponseType::Accept)]);
     let f = gtk::FileFilter::new();
+    f.add_pattern("*.inssw");
     f.add_pattern("*.ptwcs");
-    f.set_name(Some("Progetto IN-SSW (*.ptwcs)"));
+    f.set_name(Some("Progetto IN-SSW (*.inssw, *.ptwcs)"));
     d.add_filter(f);
     if let Some(dir) = def.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -389,7 +402,7 @@ fn file_dialog(save: bool, title: &str, def: &std::path::Path) -> Option<PathBuf
 
 #[cfg(not(target_os = "linux"))]
 fn file_dialog(save: bool, title: &str, def: &std::path::Path) -> Option<PathBuf> {
-    let mut d = rfd::FileDialog::new().set_title(title).add_filter("Progetto IN-SSW", &["ptwcs"]);
+    let mut d = rfd::FileDialog::new().set_title(title).add_filter("Progetto IN-SSW", &["inssw", "ptwcs"]);
     if let Some(dir) = def.parent() {
         d = d.set_directory(dir);
     }
@@ -414,13 +427,13 @@ fn main() {
     let arg = |k: &str| args.iter().any(|a| a == k);
     let server = args.iter().position(|a| a == "--server").and_then(|i| args.get(i + 1)).map(|s| s.trim_end_matches('/').to_string());
     if arg("--help") || arg("-h") {
-        println!("IN-SSW Client {VERSION}\nUso: ptwcs-client [--server URL] [--runtime | --designer] [--kiosk] [--launcher]");
+        println!("IN-SSW Client {VERSION}\nUso: in-ssw-client [--server URL] [--runtime | --designer] [--kiosk] [--launcher]");
         return;
     }
     let cfg = load_config();
     let event_loop = EventLoopBuilder::<Ev>::with_user_event().build();
     let proxy = event_loop.create_proxy();
-    let data = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("ptwcs-client").join("webdata");
+    let data = app_dir(dirs::data_local_dir()).join("webdata");
     let _ = std::fs::create_dir_all(&data);
     let mut client = Client { proxy: proxy.clone(), ctx: WebContext::new(Some(data)), wins: HashMap::new(), cfg, sessions: Default::default() };
 

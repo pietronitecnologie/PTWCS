@@ -1,8 +1,8 @@
 [package]
-name = "wcs_scada"
+name = "in-ssw"
 version = "0.1.0"
 edition = "2024"
-default-run = "wcs_scada"
+default-run = "in-ssw"
 
 [workspace]
 members = [".", "client"]

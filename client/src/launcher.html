@@ -58,7 +58,7 @@
     <label class="opt"><input type="checkbox" id="oKiosk"> Runtime in modalità <b>chiosco</b> (schermo intero senza bordi, per postazioni operatore). Uscita: <kbd>Ctrl</kbd>+<kbd>Maiusc</kbd>+<kbd>Q</kbd></label>
     <label class="opt"><input type="checkbox" id="oAuto"> All'avvio apri direttamente il <b>runtime</b> dell'ultimo server usato (senza questa finestra)</label>
     <p class="muted">Scorciatoie nelle finestre: <kbd>F5</kbd> aggiorna · <kbd>F11</kbd> schermo intero · <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>−</kbd>/<kbd>0</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>L</kbd> questa finestra · <kbd>Ctrl</kbd>+<kbd>N</kbd> nuova finestra.
-      La sessione di login resta valida tra un avvio e l'altro. Riga di comando: <code>ptwcs-client --server URL --runtime|--designer [--kiosk]</code></p>
+      La sessione di login resta valida tra un avvio e l'altro. Riga di comando: <code>in-ssw-client --server URL --runtime|--designer [--kiosk]</code></p>
   </div>
 </main>
 <script>
@@ -172,12 +172,12 @@
         ${can ? '' : '<div class="msg err">Questo utente non ha il permesso designer.project: può solo salvare il progetto su file.</div>'}
         <h4>Progetto</h4><div class="acts">
           <button data-op="new" ${can ? '' : 'disabled'}><b>🆕 Nuovo progetto…</b><span>progetto vuoto; ruoli e utenti restano</span></button>
-          <button data-op="open" ${can ? '' : 'disabled'}><b>📂 Apri da file…</b><span>sostituisce il progetto del server con un file .ptwcs</span></button>
-          <button data-op="save" ${me.designer || !me.enabled ? '' : 'disabled'}><b>💾 Salva su file…</b><span>tutto il progetto in un file .ptwcs</span></button>
+          <button data-op="open" ${can ? '' : 'disabled'}><b>📂 Apri da file…</b><span>sostituisce il progetto del server con un file .inssw</span></button>
+          <button data-op="save" ${me.designer || !me.enabled ? '' : 'disabled'}><b>💾 Salva su file…</b><span>tutto il progetto in un file .inssw</span></button>
           <button data-op="backup" ${can ? '' : 'disabled'}><b>🗄 Crea backup</b><span>copia sul server, ripristinabile</span></button>
         </div>
         <h4>Backup sul server</h4><div id="pBk"><p class="muted">…</p></div>
-        <p class="muted">Il file .ptwcs contiene tag, UDT, aree, viste, regole, script, simboli, fasi, ricette, fisica e ruoli. Non contiene utenti e password né il file di impianto (driver, porte). Prima di ogni sostituzione il server salva un backup automatico.</p>`;
+        <p class="muted">Il file .inssw contiene tag, UDT, aree, viste, regole, script, simboli, fasi, ricette, fisica e ruoli. Non contiene utenti e password né il file di impianto (driver, porte). Prima di ogni sostituzione il server salva un backup automatico.</p>`;
       $('[data-lo]')?.addEventListener('click', async () => { me = await call(srv.url, 'logout'); draw(); });
       $('[data-op="save"]').onclick = async () => { msg(true, 'salvataggio…'); result(await call(srv.url, 'save', { name: status[srv.url]?.plant || srv.name || '' }), 'Salvato'); };
       $('[data-op="backup"]').onclick = async () => { const r = await call(srv.url, 'backup_now'); if (r.ok) { msg(true, `Backup creato: <code>${esc(r.file)}</code>`); loadBackups(); } else msg(false, esc(r.error)); };

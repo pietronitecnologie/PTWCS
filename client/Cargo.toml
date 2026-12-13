@@ -1,11 +1,11 @@
 [package]
-name = "ptwcs-client"
+name = "in-ssw-client"
 version = "0.1.0"
 edition = "2024"
 description = "IN-SSW Client: launcher e finestre native per runtime e Designer"
 
 [[bin]]
-name = "ptwcs-client"
+name = "in-ssw-client"
 path = "src/main.rs"
 
 [dependencies]

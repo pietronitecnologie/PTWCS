@@ -1,7 +1,7 @@
 //! Test end-to-end del decision engine: progetto con UDT telegramma su driver
 //! simulato, handshake a flag, regole grafiche con classi di smistamento.
 use std::time::Duration;
-use wcs_scada::{app, config::Config, value::Value};
+use in_ssw::{app, config::Config, value::Value};
 
 async fn wait_for(app: &app::AppState, tag: &str, v: Value) -> bool {
     for _ in 0..100 {

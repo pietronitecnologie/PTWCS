@@ -2,9 +2,9 @@
 //! Avvio: python tools/opcua_test_server.py 4841
 //! Esecuzione: OPCUA_TEST_PORT=4841 cargo test --features opcua --test opcua_integration
 #![cfg(feature = "opcua")]
-use wcs_scada::config::{DriverConfig, TagDef};
-use wcs_scada::drivers::{Driver, opcua::OpcUaDriver};
-use wcs_scada::value::Value;
+use in_ssw::config::{DriverConfig, TagDef};
+use in_ssw::drivers::{Driver, opcua::OpcUaDriver};
+use in_ssw::value::Value;
 
 fn tag(name: &str, addr: &str, ty: &str) -> TagDef {
     serde_yaml::from_str(&format!("{{name: {name}, driver: ua, address: 'ns=2;s=WCS.{addr}', type: {ty}, writable: true}}")).unwrap()

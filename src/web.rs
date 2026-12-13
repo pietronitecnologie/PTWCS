@@ -528,7 +528,7 @@ async fn project_put(State(app): S, axum::Extension(me): Who, Json(p): Json<crat
     Ok(Json(json!({"ok": true, "tags": cfg.tags.len()})))
 }
 
-// ---------------------------------------------------------------- file di progetto (.ptwcs)
+// ---------------------------------------------------------------- file di progetto (.inssw)
 
 #[derive(Deserialize)]
 struct ExportQ {
@@ -543,7 +543,7 @@ async fn project_export(State(app): S, axum::Extension(me): Who, Query(q): Query
     let body = serde_json::to_string_pretty(&b).map_err(|e| bad(e.to_string()))?;
     Ok((
         [(axum::http::header::CONTENT_TYPE, "application/json".to_string()),
-         (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename=\"{fname}.ptwcs\""))],
+         (axum::http::header::CONTENT_DISPOSITION, format!("attachment; filename=\"{fname}.inssw\""))],
         body,
     ).into_response())
 }

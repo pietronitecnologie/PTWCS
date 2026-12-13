@@ -2,9 +2,9 @@
 //! Avvio: python -m cpppo.server.enip --address 127.0.0.1:44818 ReqID=DINT Run=BOOL Temp=REAL Cnt=INT
 //! Esecuzione: EIP_TEST_HOST=127.0.0.1 cargo test --features eip --test eip_integration
 #![cfg(feature = "eip")]
-use wcs_scada::config::{DriverConfig, TagDef};
-use wcs_scada::drivers::{Driver, eip::EipDriver};
-use wcs_scada::value::Value;
+use in_ssw::config::{DriverConfig, TagDef};
+use in_ssw::drivers::{Driver, eip::EipDriver};
+use in_ssw::value::Value;
 
 fn tag(name: &str, ty: &str) -> TagDef {
     serde_yaml::from_str(&format!("{{name: {name}, driver: ab, address: {name}, type: {ty}, writable: true}}")).unwrap()

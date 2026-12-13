@@ -2,7 +2,7 @@
 Type=Application
 Name=IN-SSW Client
 Comment=Runtime e Designer IN-SSW
-Exec=ptwcs-client
+Exec=in-ssw-client
 Icon=applications-engineering
 Terminal=false
 Categories=Utility;Development;

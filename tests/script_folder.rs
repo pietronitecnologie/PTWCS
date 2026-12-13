@@ -1,6 +1,6 @@
 //! Script in cartella: un file per funzione, moduli condivisi `_nome.py`, chiamate di test.
 use std::time::Duration;
-use wcs_scada::script::ScriptHost;
+use in_ssw::script::ScriptHost;
 
 #[tokio::test]
 async fn folder_of_functions_with_shared_module() {

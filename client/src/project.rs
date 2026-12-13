@@ -1,4 +1,4 @@
-//! Gestione dei progetti dal client: login al server, nuovo progetto, apri da file (.ptwcs),
+//! Gestione dei progetti dal client: login al server, nuovo progetto, apri da file (.inssw, anche i vecchi .ptwcs),
 //! salva su file, backup e ripristino. Le chiamate HTTP girano in thread separati; i dialoghi
 //! di file sono quelli nativi del sistema operativo.
 
@@ -100,7 +100,7 @@ pub fn inspect(path: &Path) -> J {
         Err(e) => return json!({"ok": false, "error": format!("lettura {}: {e}", path.display())}),
     };
     match serde_json::from_str::<J>(&text) {
-        Ok(j) if j.get("format").and_then(|v| v.as_str()) == Some("ptwcs-project") => {
+        Ok(j) if matches!(j.get("format").and_then(|v| v.as_str()), Some("inssw-project" | "ptwcs-project")) => {
             let files = j.get("files").and_then(|v| v.as_object());
             let count = |p: &str| files.map(|f| f.keys().filter(|k| k.starts_with(p)).count()).unwrap_or(0);
             json!({"ok": true, "path": path.display().to_string(), "name": j.get("name"), "exported": j.get("exported"), "exported_by": j.get("exported_by"),
@@ -158,7 +158,7 @@ pub fn restore(s: &Sessions, url: &str, file: &str) -> J {
 pub fn default_file(name: &str) -> PathBuf {
     let n: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
     let n = if n.trim_matches('_').is_empty() { "progetto".to_string() } else { n };
-    dirs::document_dir().or_else(dirs::home_dir).unwrap_or_default().join(format!("{n}.ptwcs"))
+    dirs::document_dir().or_else(dirs::home_dir).unwrap_or_default().join(format!("{n}.inssw"))
 }
 
 #[cfg(test)]
@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn file_names_and_inspect() {
-        assert!(default_file("Impianto Demo").ends_with("Impianto_Demo.ptwcs"));
+        assert!(default_file("Impianto Demo").ends_with("Impianto_Demo.inssw"));
         let p = std::env::temp_dir().join(format!("ptwcs_test_{}.ptwcs", std::process::id()));
         std::fs::write(&p, r#"{"format":"ptwcs-project","version":1,"name":"X","project":{"tags":[{"name":"a"}]},"files":{"views/a.json":"{}","scripts/s.py":""},"recipes":[]}"#).unwrap();
         let i = inspect(&p);

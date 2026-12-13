@@ -1,7 +1,7 @@
-//! File di progetto .ptwcs: esporta, nuovo progetto (con backup automatico), riapri dal file,
+//! File di progetto .inssw: esporta, nuovo progetto (con backup automatico), riapri dal file,
 //! ripristino da backup; la sicurezza resta quella attuale se richiesto.
 use std::time::Duration;
-use wcs_scada::{app, bundle, config::Config};
+use in_ssw::{app, bundle, config::Config};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn export_new_open_and_restore() {
@@ -40,7 +40,7 @@ async fn export_new_open_and_restore() {
 
     // nuovo progetto: vuoto (una vista iniziale), backup automatico del precedente
     let out = bundle::import(&a, bundle::empty(&a, "Nuovo impianto"), true, "test", "prima-di-nuovo").await.unwrap();
-    assert!(out.backup.ends_with("prima-di-nuovo.ptwcs"), "{}", out.backup);
+    assert!(out.backup.ends_with("prima-di-nuovo.inssw"), "{}", out.backup);
     assert_eq!(a.cfg().project.tags.len(), 0);
     assert!(dir.join("views/home.json").exists() && !dir.join("views/main.json").exists());
     assert!(!dir.join("scripts/hello.py").exists(), "script del vecchio progetto rimossi");
@@ -58,9 +58,19 @@ async fn export_new_open_and_restore() {
     // ripristino del backup "prima-di-nuovo" (= progetto originale)
     let list = bundle::list_backups(&a);
     assert_eq!(list.len(), 2);
-    let first = list.iter().find(|b| b.file.ends_with("prima-di-nuovo.ptwcs")).unwrap();
+    let first = list.iter().find(|b| b.file.ends_with("prima-di-nuovo.inssw")).unwrap();
     let restored = bundle::read_backup(&a, &first.file).unwrap();
     assert_eq!(restored.project.tags.len(), 2);
+
+    // vecchi file di progetto (.ptwcs, formato ptwcs-project): elencati e ripristinabili
+    let mut legacy = serde_json::to_value(bundle::read_backup(&a, &first.file).unwrap()).unwrap();
+    legacy["format"] = "ptwcs-project".into();
+    std::fs::write(dir.join("backups/20000101-000000-vecchio.ptwcs"), legacy.to_string()).unwrap();
+    assert!(bundle::list_backups(&a).iter().any(|b| b.file.ends_with("vecchio.ptwcs")));
+    let old = bundle::read_backup(&a, "20000101-000000-vecchio.ptwcs").unwrap();
+    assert_eq!(old.format, bundle::FORMAT_OLD);
+    bundle::import(&a, old, true, "test", "prima-di-vecchio").await.unwrap();
+    assert_eq!(a.cfg().project.tags.len(), 2, "progetto del vecchio formato aperto");
 
     // file non validi: formato sbagliato, percorsi pericolosi, progetto non valido → nessuna modifica
     let mut bad = bundle::export(&a, "", "test").unwrap();
@@ -75,7 +85,7 @@ async fn export_new_open_and_restore() {
 
 #[test]
 fn tag_library_text_and_std_library() {
-    use wcs_scada::taglib;
+    use in_ssw::taglib;
     let dir = std::env::temp_dir().join(format!("wcs_taglib_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -98,7 +108,7 @@ fn tag_library_text_and_std_library() {
 /// validazione, applicazione a caldo e salvataggio in project.yaml.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn drivers_defined_in_project() {
-    use wcs_scada::config::{DriverConfig, Protocol};
+    use in_ssw::config::{DriverConfig, Protocol};
     let dir = std::env::temp_dir().join(format!("wcs_drv_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("views")).unwrap();
@@ -106,7 +116,7 @@ async fn drivers_defined_in_project() {
     std::fs::write(dir.join("plant.yaml"), "plant: { name: P }\nserver: { database: t.db, web_root: . }\ndrivers: [ { name: OLD, protocol: sim, poll_ms: 50 } ]\n").unwrap();
     std::fs::write(dir.join("project.yaml"), "drivers:\n- { name: INT, protocol: sim, poll_ms: 50 }\ntags:\n- { name: A, driver: INT, address: a, type: u16, writable: true }\n").unwrap();
     let path = dir.join("plant.yaml");
-    let a = wcs_scada::app::start(Config::load_base(&path).unwrap(), Config::load(&path).unwrap()).await.unwrap();
+    let a = in_ssw::app::start(Config::load_base(&path).unwrap(), Config::load(&path).unwrap()).await.unwrap();
     assert_eq!(a.cfg().drivers.len(), 2);
     assert_eq!(a.plant_drivers().len(), 1);
 

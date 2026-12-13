@@ -44,15 +44,15 @@ PKG="$OUT/$NAME"
 TARGET="$ROOT/target/dist"   # cartella separata: non tocca la build di sviluppo
 
 echo "▶ compilazione edizione $ED"
-INSSW_EDITION="$ED" CARGO_TARGET_DIR="$TARGET" cargo build --release --bin wcs_scada
+INSSW_EDITION="$ED" CARGO_TARGET_DIR="$TARGET" cargo build --release --bin in-ssw
 if [ $CLIENT = 1 ]; then
-  CARGO_TARGET_DIR="$TARGET" cargo build --release -p ptwcs-client
+  CARGO_TARGET_DIR="$TARGET" cargo build --release -p in-ssw-client
 fi
 
 rm -rf "$PKG"
 mkdir -p "$PKG/bin" "$PKG/config"
-cp "$TARGET/release/wcs_scada$EXE" "$PKG/bin/"
-[ $CLIENT = 1 ] && cp "$TARGET/release/ptwcs-client$EXE" "$PKG/bin/"
+cp "$TARGET/release/in-ssw$EXE" "$PKG/bin/"
+[ $CLIENT = 1 ] && cp "$TARGET/release/in-ssw-client$EXE" "$PKG/bin/"
 cp -r web stdlib "$PKG/"
 
 has() { case "$ED" in full) return 0 ;; *"$1"*) return 0 ;; *) return 1 ;; esac; }
@@ -123,13 +123,13 @@ LABEL=$(case "$ED" in tag) echo "Tag";; scada) echo "Tag + SCADA";; wcs) echo "T
 cat > "$PKG/avvia.sh" <<'EOF'
 #!/usr/bin/env bash
 # Avvia il runtime IN-SSW con la configurazione di questa cartella.
-cd "$(dirname "$0")/config" && exec ../bin/wcs_scada plant.yaml "$@"
+cd "$(dirname "$0")/config" && exec ../bin/in-ssw plant.yaml "$@"
 EOF
 chmod +x "$PKG/avvia.sh"
 cat > "$PKG/avvia.cmd" <<'EOF'
 @echo off
 cd /d "%~dp0config"
-"..\bin\wcs_scada.exe" plant.yaml
+"..\bin\in-ssw.exe" plant.yaml
 EOF
 cat > "$PKG/in-ssw.service" <<EOF
 # Servizio systemd: copia la cartella in /opt/in-ssw, poi
@@ -140,7 +140,7 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=/opt/in-ssw/config
-ExecStart=/opt/in-ssw/bin/wcs_scada plant.yaml
+ExecStart=/opt/in-ssw/bin/in-ssw plant.yaml
 Restart=always
 RestartSec=3
 Environment=RUST_LOG=info
@@ -158,7 +158,7 @@ Designer:  http://localhost:8080/designer.html
 Manuale:   http://localhost:8080/manual.html
 
 Contenuto
-  bin/        runtime (wcs_scada)$( [ $CLIENT = 1 ] && echo " e client desktop (ptwcs-client)")
+  bin/        runtime (in-ssw)$( [ $CLIENT = 1 ] && echo " e client desktop (in-ssw-client)")
   config/     plant.yaml (impianto, edizione) e project.yaml (progetto e PLC)
   web/        interfaccia runtime e Designer
   stdlib/     libreria standard di simboli, faceplate e tipi UDT

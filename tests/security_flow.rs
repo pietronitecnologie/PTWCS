@@ -1,6 +1,6 @@
 //! Login, permessi per ruolo, ruoli delle viste e ruoli di scrittura dei tag.
 use serde_json::{Value as J, json};
-use wcs_scada::{app, config::Config, web};
+use in_ssw::{app, config::Config, web};
 
 struct Client {
     base: String,

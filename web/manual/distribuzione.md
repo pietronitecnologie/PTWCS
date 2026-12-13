@@ -63,8 +63,8 @@ Il risultato è `dist/in-ssw-<edizione>-<versione>-<sistema>-<arch>.tar.gz` con:
 
 | Percorso | Contenuto |
 |---|---|
-| `bin/wcs_scada` | runtime, con l'edizione **fissata nel programma** |
-| `bin/ptwcs-client` | client desktop (con `--client`) |
+| `bin/in-ssw` | runtime, con l'edizione **fissata nel programma** |
+| `bin/in-ssw-client` | client desktop (con `--client`) |
 | `config/plant.yaml` | impianto, driver ed `edition` |
 | `config/project.yaml` | progetto (vuoto o demo) |
 | `web/`, `stdlib/` | interfaccia e libreria standard |

@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::path::PathBuf;
 use tracing_subscriber::EnvFilter;
-use wcs_scada::{app, config::Config, web};
+use in_ssw::{app, config::Config, web};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -10,7 +10,7 @@ async fn main() -> Result<()> {
         .init();
     let path = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "config/plant.yaml".into()));
     if !path.exists() {
-        let made = wcs_scada::config::create_default_plant(&path)?;
+        let made = in_ssw::config::create_default_plant(&path)?;
         tracing::warn!("file di impianto {} non trovato: creato un impianto vuoto ({})", path.display(), made.join(", "));
     }
     let base = Config::load_base(&path)?;

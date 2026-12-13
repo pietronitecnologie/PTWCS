@@ -83,21 +83,21 @@ PLC dell'hub di smistamento pacchi (configurazione in `config/hub/plc_hub.json`)
 WCS:
 
 ```bash
-./target/release/wcs_scada config/plant.yaml
+./target/release/in-ssw config/plant.yaml
 ```
 
 Runtime su http://localhost:8080/ e Designer su http://localhost:8080/designer.html, dal browser oppure con il **IN-SSW Client** (applicazione desktop, cartella `client/`):
 
 ```bash
-cargo build --release -p ptwcs-client
+cargo build --release -p in-ssw-client
 ```
 
 ```bash
-./target/release/ptwcs-client
+./target/release/in-ssw-client
 ```
 
 Il client ha un launcher con i server salvati e apre runtime e Designer in finestre native. Gestisce anche i progetti:
-- nuovo progetto, apri e salva su file `.ptwcs`;
+- nuovo progetto, apri e salva su file `.inssw`;
 - backup e ripristino sul server, con backup automatico prima di ogni sostituzione;
 - API `GET /api/project/export`, `POST /api/project/import`, `POST /api/project/new`, `GET|POST /api/project/backups`, `POST /api/project/backups/{file}/restore`.
 
@@ -318,7 +318,7 @@ Le richieste hanno timeout breve e cache. Per i token negli header usa `${VARIAB
 ## UDT, tag, scan class, aree
 
 - **Template di indirizzo**: `{Param}` inserisce il valore così com'è; `{Base+4}` o `{(Idx-1)*20}` sono espressioni intere; `{Instance}` è il nome dell'istanza. Esempi: `DB{DB}.DBX{Base+0}.3`, `hr:{Base+12}`, `ns=2;s={Instance}.Run`.
-- **Libreria tag in testo**: tipi UDT, istanze e tag si esportano in YAML (`.ptlib.yaml`) e si reimportano in un altro progetto o nella libreria standard, modificabile dal Designer (*Tag e UDT → 📚 Libreria standard*).
+- **Libreria tag in testo**: tipi UDT, istanze e tag si esportano in YAML (`.insswlib.yaml`) e si reimportano in un altro progetto o nella libreria standard, modificabile dal Designer (*Tag e UDT → 📚 Libreria standard*).
 - **Allarmi** sul tag o sul membro UDT (op, soglia, gravità). Nei messaggi si può usare `{Instance}`.
 - **Scan class**: periodo di lettura per tag, membro o istanza. Nello stesso ciclo i gruppi in scadenza sono letti insieme.
 - **Aree** gerarchiche: un tag eredita l'area dall'istanza. In ogni area arrivano i suoi allarmi, un allarme aggregato `<area>.QUALITY` per i tag con qualità BAD e `COMM.<driver>` per la comunicazione (area del driver). Il runtime ha la pagina **Aree** con lo stato e il riconoscimento per area.

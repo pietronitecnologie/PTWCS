@@ -101,10 +101,10 @@ Finché non salvi, la scheda mostra il pallino ●.
 
 ## Esporta e importa in formato testo
 
-Il formato è YAML, leggibile e modificabile con un qualsiasi editor di testo (estensione `.ptlib.yaml`):
+Il formato è YAML, leggibile e modificabile con un qualsiasi editor di testo (estensione `.insswlib.yaml`):
 
 ```yaml
-format: ptwcs-tag-library
+format: inssw-tag-library
 version: 1
 name: Motori linea 2
 udt_types:

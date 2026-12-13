@@ -1,9 +1,9 @@
 //! Test di integrazione del driver S7 contro un server snap7.
 //! Avviare prima: python tools/s7_test_server.py 1102
 //! Eseguire con: S7_TEST_PORT=1102 cargo test --test s7_integration
-use wcs_scada::config::{DriverConfig, Protocol, TagDef};
-use wcs_scada::drivers::{Driver, s7::S7Driver};
-use wcs_scada::value::{DataType, Value};
+use in_ssw::config::{DriverConfig, Protocol, TagDef};
+use in_ssw::drivers::{Driver, s7::S7Driver};
+use in_ssw::value::{DataType, Value};
 
 fn tag(name: &str, addr: &str, dt: DataType) -> TagDef {
     serde_yaml::from_str::<TagDef>(&format!(

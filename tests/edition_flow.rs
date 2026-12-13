@@ -1,6 +1,6 @@
 //! Edizioni del runtime: i moduli esclusi non partono e le loro API rispondono 404.
 use serde_json::Value as J;
-use wcs_scada::{app, config::Config, web};
+use in_ssw::{app, config::Config, web};
 
 async fn serve(edition: &str) -> (String, std::sync::Arc<app::AppState>) {
     let dir = std::env::temp_dir().join(format!("wcs_ed_{}_{edition}", std::process::id()));

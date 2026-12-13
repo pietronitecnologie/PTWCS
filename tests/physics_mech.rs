@@ -3,7 +3,7 @@
 //! pinza vincolati) che preleva da un nastro e deposita su un altro, strumento di livello,
 //! segnaposto {device} nei tag della fisica.
 use std::time::Duration;
-use wcs_scada::{app, config::Config, value::Value};
+use in_ssw::{app, config::Config, value::Value};
 
 async fn wait(what: &str, cond: impl Fn() -> bool) {
     for _ in 0..300 {

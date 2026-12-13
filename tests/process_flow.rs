@@ -3,7 +3,7 @@
 //! hold/restart/abort, errore e nuovo tentativo, rami paralleli in una sequenza.
 use std::collections::BTreeMap;
 use std::time::Duration;
-use wcs_scada::{app, app::AppState, config::Config, recipes::RecipeDef, sequences::RunState, value::Value};
+use in_ssw::{app, app::AppState, config::Config, recipes::RecipeDef, sequences::RunState, value::Value};
 
 async fn wait(cond: impl Fn() -> bool) -> bool {
     for _ in 0..150 {

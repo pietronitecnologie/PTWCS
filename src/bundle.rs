@@ -1,4 +1,4 @@
-//! File di progetto (`.ptwcs`): tutto ciò che il Designer configura, in un solo file JSON.
+//! File di progetto (`.inssw`; si leggono anche i vecchi `.ptwcs`): tutto ciò che il Designer configura, in un solo file JSON.
 //!
 //! Contiene `project.yaml` (tag, UDT, aree, punti di decisione, magazzini, fasi, fisica,
 //! sicurezza…), le viste, le regole di smistamento, gli script Python, i simboli SVG del
@@ -16,7 +16,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub const FORMAT: &str = "ptwcs-project";
+pub const FORMAT: &str = "inssw-project";
+/// Formato dei file salvati prima del cambio di nome (accettato in lettura).
+pub const FORMAT_OLD: &str = "ptwcs-project";
+/// Estensioni dei file di progetto e dei backup.
+const EXTS: [&str; 2] = ["inssw", "ptwcs"];
 pub const VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -98,7 +102,7 @@ pub struct Imported {
 /// Sostituisce il progetto con quello del file. Se `keep_security`, ruoli e impostazioni di
 /// sicurezza restano quelli attuali (chi importa senza `users.manage` non può cambiarli).
 pub async fn import(app: &AppState, mut b: Bundle, keep_security: bool, user: &str, reason: &str) -> Result<Imported> {
-    if b.format != FORMAT {
+    if b.format != FORMAT && b.format != FORMAT_OLD {
         bail!("non è un file di progetto IN-SSW (formato '{}')", b.format);
     }
     if b.version > VERSION {
@@ -192,7 +196,7 @@ pub fn save_backup(app: &AppState, reason: &str, user: &str) -> Result<String> {
     std::fs::create_dir_all(&dir)?;
     let b = export(app, "", user)?;
     let tag: String = reason.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
-    let name = format!("{}-{}.ptwcs", chrono::Local::now().format("%Y%m%d-%H%M%S"), tag.trim_matches('-'));
+    let name = format!("{}-{}.inssw", chrono::Local::now().format("%Y%m%d-%H%M%S"), tag.trim_matches('-'));
     std::fs::write(dir.join(&name), serde_json::to_string(&b)?)?;
     prune(&dir, 30);
     Ok(name)
@@ -200,8 +204,9 @@ pub fn save_backup(app: &AppState, reason: &str, user: &str) -> Result<String> {
 
 /// Tiene solo gli ultimi `keep` backup.
 fn prune(dir: &Path, keep: usize) {
-    let mut v: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ptwcs")).collect();
-    v.sort();
+    let mut v: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| EXTS.iter().any(|e| x == *e))).collect();
+    // ordine per nome (data-ora), indipendente dall'estensione
+    v.sort_by_key(|p| p.file_stem().map(|s| s.to_os_string()));
     while v.len() > keep {
         let _ = std::fs::remove_file(v.remove(0));
     }
@@ -222,7 +227,7 @@ pub fn list_backups(app: &AppState) -> Vec<BackupInfo> {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x == "ptwcs"))
+        .filter(|e| e.path().extension().is_some_and(|x| EXTS.iter().any(|ext| x == *ext)))
         .map(|e| {
             let p = e.path();
             let size = e.metadata().map(|m| m.len()).unwrap_or(0);
@@ -242,7 +247,7 @@ pub fn list_backups(app: &AppState) -> Vec<BackupInfo> {
 }
 
 pub fn read_backup(app: &AppState, file: &str) -> Result<Bundle> {
-    if !safe_name(file) || !file.ends_with(".ptwcs") {
+    if !safe_name(file) || !EXTS.iter().any(|e| file.ends_with(&format!(".{e}"))) {
         bail!("nome di backup non valido");
     }
     let p = backups_dir(app).join(file);
