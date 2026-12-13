@@ -1,4 +1,4 @@
-# Progetto WCS-SCADA – gestito dal Designer (modificabile a mano a WCS fermo).
+# Progetto IN-SSW – gestito dal Designer (modificabile a mano a WCS fermo).
 drivers:
 - name: PLC_HUB
   protocol: modbus

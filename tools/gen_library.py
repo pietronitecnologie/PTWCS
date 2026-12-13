@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generatore della libreria WCS-SCADA: simboli SVG, UDT per famiglia, binding
+"""Generatore della libreria IN-SSW: simboli SVG, UDT per famiglia, binding
 predefiniti e faceplate.
 
 Uso:  python3 tools/gen_library.py [cartella]   (default: stdlib)

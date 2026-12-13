@@ -357,7 +357,7 @@ pub async fn start(base: Config, cfg: Config) -> Result<Arc<AppState>> {
     let symbols_dir = cfg.resolve(&cfg.server.symbols_dir);
     std::fs::create_dir_all(&views_dir)?;
     std::fs::create_dir_all(&symbols_dir)?;
-    let library_dir = std::env::var("PTWCS_LIBRARY").map(PathBuf::from).unwrap_or_else(|_| cfg.resolve(&cfg.server.library_dir));
+    let library_dir = std::env::var("INSSW_LIBRARY").or_else(|_| std::env::var("PTWCS_LIBRARY")).map(PathBuf::from).unwrap_or_else(|_| cfg.resolve(&cfg.server.library_dir));
     if !library_dir.join("symbols.json").exists() {
         tracing::warn!("libreria standard non trovata in {}", library_dir.display());
     }

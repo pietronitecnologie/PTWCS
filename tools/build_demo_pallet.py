@@ -32,11 +32,11 @@ def call(m, u, b=None):
 
 
 def login():
-    """Con la sicurezza attiva serve un utente con permesso designer.project (PTWCS_USER / PTWCS_PASSWORD)."""
+    """Con la sicurezza attiva serve un utente con permesso designer.project (INSSW_USER / INSSW_PASSWORD)."""
     import os
     me = call("GET", "/api/auth/me")
     if me["enabled"] and not me.get("all"):
-        call("POST", "/api/auth/login", {"username": os.environ.get("PTWCS_USER", "admin"), "password": os.environ.get("PTWCS_PASSWORD", "")})
+        call("POST", "/api/auth/login", {"username": os.environ.get("INSSW_USER", os.environ.get("PTWCS_USER", "admin")), "password": os.environ.get("INSSW_PASSWORD", os.environ.get("PTWCS_PASSWORD", ""))})
 
 
 login()

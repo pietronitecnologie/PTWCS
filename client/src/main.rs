@@ -1,4 +1,4 @@
-//! PTWCS Client: applicazione desktop per runtime e Designer.
+//! IN-SSW Client: applicazione desktop per runtime e Designer.
 //!
 //! - launcher con i server salvati (prova di connessione, nome impianto), apertura del
 //!   runtime e del Designer in finestre native (WebView2 su Windows, WebKit su Linux/macOS);
@@ -84,7 +84,7 @@ fn probe(url: &str) -> serde_json::Value {
     let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(3)).build();
     match agent.get(&format!("{url}/api/info")).call() {
         Ok(r) => match r.into_string().map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())) {
-            Ok(j) => serde_json::json!({"ok": true, "plant": j.pointer("/plant/name").and_then(|v| v.as_str()).unwrap_or("PTWCS"),
+            Ok(j) => serde_json::json!({"ok": true, "plant": j.pointer("/plant/name").and_then(|v| v.as_str()).unwrap_or("IN-SSW"),
                 "designer": j.get("designer").and_then(|v| v.as_bool()).unwrap_or(true)}),
             Err(e) => serde_json::json!({"ok": false, "error": format!("risposta non valida: {e}")}),
         },
@@ -203,7 +203,7 @@ impl Client {
             w.window.set_focus();
             return;
         }
-        let id = self.build(target, "PTWCS Client", None, Some(LAUNCHER.to_string()), false);
+        let id = self.build(target, "IN-SSW Client", None, Some(LAUNCHER.to_string()), false);
         if let Some(w) = self.wins.get(&id) {
             w.window.set_inner_size(LogicalSize::new(1000.0, 720.0));
         }
@@ -214,8 +214,8 @@ impl Client {
         let base = base_of(url);
         let st = probe(&base);
         let app = if url.contains("designer.html") { "Designer" } else { "Runtime" };
-        let plant = st.get("plant").and_then(|v| v.as_str()).unwrap_or("PTWCS");
-        let title = format!("{plant} – {app} · PTWCS");
+        let plant = st.get("plant").and_then(|v| v.as_str()).unwrap_or("IN-SSW");
+        let title = format!("{plant} – {app} · IN-SSW");
         if st.get("ok").and_then(|v| v.as_bool()) == Some(true) {
             self.build(target, &title, Some(url), None, kiosk);
         } else {
@@ -371,7 +371,7 @@ fn file_dialog(save: bool, title: &str, def: &std::path::Path) -> Option<PathBuf
     let d = gtk::FileChooserDialog::with_buttons(Some(title), None::<&gtk::Window>, action, &[("Annulla", gtk::ResponseType::Cancel), (ok, gtk::ResponseType::Accept)]);
     let f = gtk::FileFilter::new();
     f.add_pattern("*.ptwcs");
-    f.set_name(Some("Progetto PTWCS (*.ptwcs)"));
+    f.set_name(Some("Progetto IN-SSW (*.ptwcs)"));
     d.add_filter(f);
     if let Some(dir) = def.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -389,7 +389,7 @@ fn file_dialog(save: bool, title: &str, def: &std::path::Path) -> Option<PathBuf
 
 #[cfg(not(target_os = "linux"))]
 fn file_dialog(save: bool, title: &str, def: &std::path::Path) -> Option<PathBuf> {
-    let mut d = rfd::FileDialog::new().set_title(title).add_filter("Progetto PTWCS", &["ptwcs"]);
+    let mut d = rfd::FileDialog::new().set_title(title).add_filter("Progetto IN-SSW", &["ptwcs"]);
     if let Some(dir) = def.parent() {
         d = d.set_directory(dir);
     }
@@ -414,7 +414,7 @@ fn main() {
     let arg = |k: &str| args.iter().any(|a| a == k);
     let server = args.iter().position(|a| a == "--server").and_then(|i| args.get(i + 1)).map(|s| s.trim_end_matches('/').to_string());
     if arg("--help") || arg("-h") {
-        println!("PTWCS Client {VERSION}\nUso: ptwcs-client [--server URL] [--runtime | --designer] [--kiosk] [--launcher]");
+        println!("IN-SSW Client {VERSION}\nUso: ptwcs-client [--server URL] [--runtime | --designer] [--kiosk] [--launcher]");
         return;
     }
     let cfg = load_config();

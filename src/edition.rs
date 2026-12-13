@@ -7,14 +7,17 @@
 //! - **sim**: simulazione fisica sul layout delle viste (richiede scada).
 //!
 //! L'edizione si sceglie in `plant.yaml` (`edition: scada-sim`) e può essere fissata alla
-//! compilazione con la variabile `PTWCS_EDITION`: in quel caso la configurazione può solo
+//! compilazione con la variabile `INSSW_EDITION` (accettata anche `PTWCS_EDITION`): in quel caso la configurazione può solo
 //! togliere moduli, non aggiungerne (pacchetti distribuiti con `tools/dist.sh`).
 
 use anyhow::{Result, bail};
 use serde::Serialize;
 
 /// Edizione fissata alla compilazione (vuota = nessun limite).
-pub const BUILD_EDITION: Option<&str> = option_env!("PTWCS_EDITION");
+pub const BUILD_EDITION: Option<&str> = match option_env!("INSSW_EDITION") {
+    Some(e) => Some(e),
+    None => option_env!("PTWCS_EDITION"),
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Modules {

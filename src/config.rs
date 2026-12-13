@@ -676,7 +676,7 @@ pub struct ServerConfig {
     pub symbols_dir: String,
     /// Libreria standard dello SCADA (simboli, faceplate, UDT), indipendente dal
     /// progetto e in sola lettura. Le viste/simboli del progetto con lo stesso id
-    /// la personalizzano. Sovrascrivibile con la variabile `PTWCS_LIBRARY`.
+    /// la personalizzano. Sovrascrivibile con la variabile `INSSW_LIBRARY` (o `PTWCS_LIBRARY`).
     #[serde(default = "default_library")]
     pub library_dir: String,
     /// Abilita il Designer (modifica viste, simboli, progetto e script dal browser).
@@ -1433,7 +1433,7 @@ impl Config {
     pub fn save_project(&self, p: &Project) -> Result<()> {
         let path = self.resolve(&self.project_file);
         let tmp = path.with_extension("yaml.tmp");
-        let header = "# Progetto WCS-SCADA – gestito dal Designer (modificabile a mano a WCS fermo).\n";
+        let header = "# Progetto IN-SSW – gestito dal Designer (modificabile a mano a WCS fermo).\n";
         std::fs::write(&tmp, format!("{header}{}", serde_yaml::to_string(p)?))?;
         if path.exists() {
             let _ = std::fs::copy(&path, path.with_extension("yaml.bak"));

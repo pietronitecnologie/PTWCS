@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=PTWCS Client
-Comment=Runtime e Designer PTWCS
+Name=IN-SSW Client
+Comment=Runtime e Designer IN-SSW
 Exec=ptwcs-client
 Icon=applications-engineering
 Terminal=false

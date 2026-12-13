@@ -1,6 +1,6 @@
-# PTWCS – WCS-SCADA
+# IN-SSW – IN ScadaSimulationWcs
 
-Warehouse Control System con funzioni SCADA. Il core è in **Rust**, le regole sono **grafiche (no-code)** o in **Python**, e l'HMI web ha un **Designer** in stile Ignition Perspective.
+**IN-SSW** riunisce in un unico software **SCADA**, **simulazione** fisica dell'impianto (collaudo virtuale con PLC reale o PLCSIM) e **WCS** (Warehouse Control System). Il core è in **Rust**, le regole sono **grafiche (no-code)** o in **Python**, e l'HMI web ha un **Designer** in stile Ignition Perspective.
 
 | | |
 |---|---|
@@ -86,7 +86,7 @@ WCS:
 ./target/release/wcs_scada config/plant.yaml
 ```
 
-Runtime su http://localhost:8080/ e Designer su http://localhost:8080/designer.html, dal browser oppure con il **PTWCS Client** (applicazione desktop, cartella `client/`):
+Runtime su http://localhost:8080/ e Designer su http://localhost:8080/designer.html, dal browser oppure con il **IN-SSW Client** (applicazione desktop, cartella `client/`):
 
 ```bash
 cargo build --release -p ptwcs-client
@@ -349,7 +349,7 @@ stdlib/symbols.json                metadati: categoria, UDT, faceplate, binding 
 stdlib/udts.json                   tipi UDT standard importabili
 ```
 
-- **Percorso**: `server.library_dir` in `plant.yaml` (default `../stdlib`, relativo alla cartella di configurazione) oppure la variabile d'ambiente `PTWCS_LIBRARY`.
+- **Percorso**: `server.library_dir` in `plant.yaml` (default `../stdlib`, relativo alla cartella di configurazione) oppure la variabile d'ambiente `INSSW_LIBRARY`.
 - **Sola lettura**: le API elencano insieme viste/simboli del progetto e della libreria (`library: true`); la libreria non si può cancellare né sovrascrivere.
 - **Personalizzazione**: salvando dal Designer un faceplate o un simbolo standard se ne crea una copia nel progetto con lo stesso id (`overrides: true`, icona ✎), che ha la precedenza. ↺ *Ripristina* elimina la copia e torna allo standard. Gli aggiornamenti della libreria arrivano così a tutti i progetti, tranne gli elementi personalizzati.
 - **Rigenerazione**: `python3 tools/gen_library.py` riscrive `stdlib/` partendo dalle stesse definizioni (simboli, UDT, binding predefiniti, faceplate).
@@ -399,7 +399,7 @@ Si attivano in **Designer → ⚙ Progetto → 🔐 Sicurezza**. Dettagli nel [m
 
   Ruoli predefiniti: amministratore, progettista, manutentore, operatore, visualizzatore.
 - **Utenti** stanno nel database del server (password Argon2, mai nel progetto).
-- **Primo avvio**: se non esistono utenti il server crea `admin`/`admin` con cambio obbligatorio, oppure usa la password della variabile `PTWCS_ADMIN_PASSWORD`.
+- **Primo avvio**: se non esistono utenti il server crea `admin`/`admin` con cambio obbligatorio, oppure usa la password della variabile `INSSW_ADMIN_PASSWORD`.
 - **Restrizioni per elemento**:
   - vista: *Ruoli accesso* e *Ruoli comando*;
   - tag, membro UDT, istanza: *Ruoli scrittura*;
@@ -422,7 +422,7 @@ Si attivano in **Designer → ⚙ Progetto → 🔐 Sicurezza**. Dettagli nel [m
 - i setpoint `WCS.MaxWeight`, `MP.MaxWeight` e simili sono riservati alla manutenzione;
 - senza login il runtime è in sola lettura (ruolo *visualizzatore*).
 
-Gli script `tools/build_demo_*.py` usano le credenziali `PTWCS_USER`/`PTWCS_PASSWORD` quando la sicurezza è attiva.
+Gli script `tools/build_demo_*.py` usano le credenziali `INSSW_USER`/`INSSW_PASSWORD` quando la sicurezza è attiva.
 
 API: `GET /api/auth/me`, `POST /api/auth/login|logout|password`, `GET /api/security`, `GET /api/users`, `PUT|DELETE /api/users/{utente}`.
 
@@ -538,7 +538,7 @@ Il programma PLC resta quello di produzione.
 - guasti: avaria motore, fotocellula bloccata, scanner guasto, deviatore o fermo bloccati, unità incastrata o rimossa, sorgente forzata;
 - ogni comando va nell'audit.
 
-**PLC:** `plc/tia/SimIO.scl` per S7-1500 / PLCSIM Advanced. Contiene il DB `SimIO` scritto da PTWCS, l'immagine `In` e `FB_SimIO`, che sceglie tra ingressi reali e simulati con abilitazione e watchdog.
+**PLC:** `plc/tia/SimIO.scl` per S7-1500 / PLCSIM Advanced. Contiene il DB `SimIO` scritto da IN-SSW, l'immagine `In` e `FB_SimIO`, che sceglie tra ingressi reali e simulati con abilitazione e watchdog.
 
 **Demo grande – hub di smistamento pacchi:** `python3 tools/build_demo_hub.py`, poi `cargo run --release --bin plc_hub`.
 - **Impianto**: 69 nastri, 53 fotocellule, 3 scanner, 15 deviatori, 6 linee in 3 aree.
@@ -573,7 +573,7 @@ Il runtime si distribuisce in edizioni con i soli moduli necessari; il nucleo **
 | `full` | tutto (default) |
 
 - `edition:` in `plant.yaml` sceglie i moduli; i moduli esclusi non partono, spariscono da runtime e Designer e le loro API rispondono 404.
-- `tools/dist.sh <edizione> [--demo] [--client]` crea `dist/ptwcs-<edizione>-…tar.gz` con binario, web, libreria, configurazione, avvio e servizio systemd. L'edizione è compilata nel binario (`PTWCS_EDITION`): il cliente può ridurla, non ampliarla.
+- `tools/dist.sh <edizione> [--demo] [--client]` crea `dist/in-ssw-<edizione>-…tar.gz` con binario, web, libreria, configurazione, avvio e servizio systemd. L'edizione è compilata nel binario (`INSSW_EDITION`): il cliente può ridurla, non ampliarla.
 
 Dettagli nel [manuale](web/manual/distribuzione.md).
 

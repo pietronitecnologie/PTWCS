@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>PTWCS Client</title>
+<title>IN-SSW Client</title>
 <style>
   :root { --bg: #0b1220; --panel: #111a2e; --panel2: #16213a; --border: #22304d; --fg: #e2e8f0; --muted: #94a3b8; --acc: #3b82f6; --ok: #22c55e; --bad: #ef4444; }
   @media (prefers-color-scheme: light) { :root { --bg: #f1f5f9; --panel: #ffffff; --panel2: #f8fafc; --border: #cbd5e1; --fg: #0f172a; --muted: #64748b; } }
@@ -40,7 +40,7 @@
 </style>
 </head>
 <body>
-<header><h1>🏭 PTWCS Client</h1><span class="muted" id="ver"></span></header>
+<header><h1>🏭 IN-SSW Client</h1><span class="muted" id="ver"></span></header>
 <main>
   <div id="list"></div>
   <div class="card" id="recentCard" hidden><h3 style="margin:0 0 8px">📂 Progetti recenti</h3><div id="recent"></div></div>
@@ -72,7 +72,7 @@
     document.getElementById('oKiosk').checked = !!S.kiosk;
     document.getElementById('oAuto').checked = !!S.autostart;
     const list = document.getElementById('list');
-    if (!S.servers.length) { list.innerHTML = '<div class="card empty muted">Nessun server. Aggiungi l\'indirizzo del server PTWCS (es. <code>http://localhost:8080</code>).</div>'; return; }
+    if (!S.servers.length) { list.innerHTML = '<div class="card empty muted">Nessun server. Aggiungi l\'indirizzo del server IN-SSW (es. <code>http://localhost:8080</code>).</div>'; return; }
     list.innerHTML = S.servers.map((s, i) => {
       const st = status[s.url];
       const dot = st ? (st.ok ? 'ok' : 'bad') : '';

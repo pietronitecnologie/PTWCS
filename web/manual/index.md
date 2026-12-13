@@ -1,10 +1,11 @@
-# Manuale utente PTWCS
+# Manuale utente IN-SSW
 
-PTWCS è un **WCS** (Warehouse Control System) che è anche uno **SCADA**:
+**IN-SSW** (*IN ScadaSimulationWcs*) riunisce **SCADA**, **simulazione** fisica dell'impianto e **WCS** (Warehouse Control System):
 - dialoga con i PLC (Siemens S7, Modbus TCP, OPC UA, EtherNet/IP);
 - mostra impianto, allarmi e trend;
 - decide in tempo reale sulle richieste del PLC (smistamento colli, stoccaggio pallet);
-- gestisce i magazzini automatici a trasloelevatori.
+- gestisce i magazzini automatici a trasloelevatori;
+- simula componenti e materiali (nastri, fluidi, trasli, robot) per il collaudo virtuale con il PLC reale o PLCSIM.
 
 Si usa da browser e ha due applicazioni:
 

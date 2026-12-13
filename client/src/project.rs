@@ -108,7 +108,7 @@ pub fn inspect(path: &Path) -> J {
                 "views": count("views/"), "scripts": count("scripts/"), "rules": count("rules/"),
                 "recipes": j.get("recipes").and_then(|v| v.as_array()).map_or(0, |a| a.len())})
         }
-        Ok(_) => json!({"ok": false, "error": "il file non è un progetto PTWCS"}),
+        Ok(_) => json!({"ok": false, "error": "il file non è un progetto IN-SSW"}),
         Err(e) => json!({"ok": false, "error": format!("file non valido: {e}")}),
     }
 }

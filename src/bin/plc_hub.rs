@@ -1,4 +1,4 @@
-//! PLC simulato dell'hub di smistamento (Modbus TCP), da usare con il layer fisico di PTWCS.
+//! PLC simulato dell'hub di smistamento (Modbus TCP), da usare con il layer fisico di IN-SSW.
 //!
 //! Esegue la logica "vera" di un impianto di trasporto: i sensori (fotocellule, letture
 //! scanner, velocità reali dei motori) arrivano dal layer fisico negli ingressi simulati,

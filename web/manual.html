@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Manuale PTWCS</title>
+  <title>Manuale IN-SSW</title>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('ptwcs.theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}</script>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="manual">
   <header class="top">
-    <span class="brand">📖 Manuale PTWCS</span>
+    <span class="brand">📖 Manuale IN-SSW</span>
     <input id="mSearch" placeholder="Cerca nel manuale…" style="width:280px">
     <span class="grow"></span>
     <button id="themeBtn"></button>
@@ -65,7 +65,7 @@
         main.querySelectorAll('[data-anchor]').forEach((a) => a.setAttribute('href', `#${page}/${a.dataset.anchor}`));
         main.querySelectorAll('a[href^="#"]').forEach((a) => { if (!a.dataset.anchor && !a.getAttribute('href').includes('/') && !MANUAL_PAGES.some(([x]) => `#${x}` === a.getAttribute('href'))) a.setAttribute('href', `#${page}/${a.getAttribute('href').slice(1)}`); });
         tocEl.innerHTML = '<div class="toc-h">In questa pagina</div>' + r.toc.filter((t) => t.level > 1 && t.level < 4).map((t) => `<a href="#${page}/${t.id}" class="l${t.level}">${esc(t.text)}</a>`).join('');
-        document.title = `${MANUAL_PAGES.find(([x]) => x === page)[1]} – Manuale PTWCS`;
+        document.title = `${MANUAL_PAGES.find(([x]) => x === page)[1]} – Manuale IN-SSW`;
         drawNav();
       }
       const el = anchor && document.getElementById(anchor);

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Ponte PTWCS ↔ PLCSIM Advanced. Richiede Windows con PLCSIM Advanced installato. -->
+  <!-- Ponte IN-SSW ↔ PLCSIM Advanced. Richiede Windows con PLCSIM Advanced installato. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net48</TargetFramework>

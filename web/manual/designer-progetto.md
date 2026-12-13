@@ -157,7 +157,7 @@ Login, ruoli e permessi. Si configurano in **⚙ Progetto → 🔐 Sicurezza**; 
 | **Durata sessione (min)** | dopo questo tempo serve un nuovo login |
 | **Logout per inattività (min)** | la sessione scade se resta inutilizzata; 0 = mai |
 
-**Primo avvio**: se nel database non c'è nessun utente, il server crea `admin` con password `admin` e cambio obbligatorio al primo accesso. In alternativa la password iniziale si imposta con la variabile d'ambiente `PTWCS_ADMIN_PASSWORD`.
+**Primo avvio**: se nel database non c'è nessun utente, il server crea `admin` con password `admin` e cambio obbligatorio al primo accesso. In alternativa la password iniziale si imposta con la variabile d'ambiente `INSSW_ADMIN_PASSWORD`.
 
 ### Ruoli e permessi
 

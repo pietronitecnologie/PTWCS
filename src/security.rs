@@ -144,7 +144,7 @@ fn valid_username(u: &str) -> bool {
 
 impl Security {
     /// Carica utenti e sessioni; se non esistono utenti crea `admin` (password
-    /// da `PTWCS_ADMIN_PASSWORD`, altrimenti "admin" con cambio obbligatorio).
+    /// da `INSSW_ADMIN_PASSWORD` (o il vecchio `PTWCS_ADMIN_PASSWORD`), altrimenti "admin" con cambio obbligatorio).
     pub async fn open(store: Store) -> Result<Self> {
         let me = Self::default();
         for (k, d) in store.kv_load("sec_users").await? {
@@ -159,7 +159,7 @@ impl Security {
         }
         *me.store.write().unwrap() = Some(store);
         if me.users.read().unwrap().is_empty() {
-            let (pw, must) = match std::env::var("PTWCS_ADMIN_PASSWORD") {
+            let (pw, must) = match std::env::var("INSSW_ADMIN_PASSWORD").or_else(|_| std::env::var("PTWCS_ADMIN_PASSWORD")) {
                 Ok(p) if !p.is_empty() => (p, false),
                 _ => ("admin".to_string(), true),
             };

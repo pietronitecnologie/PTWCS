@@ -1,4 +1,4 @@
-//! WCS-SCADA: Warehouse Control System con funzioni SCADA.
+//! IN-SSW (IN ScadaSimulationWcs): SCADA, simulazione fisica e Warehouse Control System.
 pub mod alarms;
 pub mod app;
 pub mod bundle;

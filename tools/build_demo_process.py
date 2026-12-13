@@ -5,7 +5,7 @@
 - Sequenze (fasi) con parametri: Carico, Riscaldo, Agitazione, Scarico.
 - Ricette (procedure) che schedulano le fasi: "Crema" (riscaldo e agitazione in
   parallelo, controllo qualità con conferma) e "Base".
-Con la sicurezza attiva servono PTWCS_USER / PTWCS_PASSWORD (progettista o admin).
+Con la sicurezza attiva servono INSSW_USER / INSSW_PASSWORD (progettista o admin).
 
 Uso:  python3 tools/build_demo_process.py [http://127.0.0.1:8080]
 """
@@ -33,7 +33,7 @@ def call(m, u, b=None):
 
 me = call("GET", "/api/auth/me")
 if me["enabled"] and not me.get("all"):
-    call("POST", "/api/auth/login", {"username": os.environ.get("PTWCS_USER", "admin"), "password": os.environ.get("PTWCS_PASSWORD", "")})
+    call("POST", "/api/auth/login", {"username": os.environ.get("INSSW_USER", os.environ.get("PTWCS_USER", "admin")), "password": os.environ.get("INSSW_PASSWORD", os.environ.get("PTWCS_PASSWORD", ""))})
 
 
 def upsert(lst, item, key="name"):

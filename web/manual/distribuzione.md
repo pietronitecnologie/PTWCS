@@ -1,6 +1,6 @@
 # Edizioni e distribuzione
 
-Il runtime PTWCS si distribuisce in più **edizioni**: ogni pacchetto contiene solo i moduli acquistati o necessari all'impianto. Il nucleo **Tag** è sempre presente.
+Il runtime IN-SSW si distribuisce in più **edizioni**: ogni pacchetto contiene solo i moduli acquistati o necessari all'impianto. Il nucleo **Tag** è sempre presente.
 
 | Modulo | Contenuto |
 |---|---|
@@ -59,7 +59,7 @@ Esempi:
 - `tools/dist.sh wcs --demo`: Tag + WCS con l'impianto demo;
 - `tools/dist.sh scada-sim --client`: Tag + SCADA + Simulazione con il client desktop.
 
-Il risultato è `dist/ptwcs-<edizione>-<versione>-<sistema>-<arch>.tar.gz` con:
+Il risultato è `dist/in-ssw-<edizione>-<versione>-<sistema>-<arch>.tar.gz` con:
 
 | Percorso | Contenuto |
 |---|---|
@@ -70,13 +70,13 @@ Il risultato è `dist/ptwcs-<edizione>-<versione>-<sistema>-<arch>.tar.gz` con:
 | `web/`, `stdlib/` | interfaccia e libreria standard |
 | `scripts/` | funzioni Python |
 | `avvia.sh`, `avvia.cmd` | avvio |
-| `ptwcs.service` | servizio systemd (installazione in `/opt/ptwcs`) |
+| `in-ssw.service` | servizio systemd (installazione in `/opt/in-ssw`) |
 | `LEGGIMI.txt` | istruzioni e moduli inclusi |
 
-L'edizione è compilata nel binario (variabile `PTWCS_EDITION`): nel `plant.yaml` del cliente si possono **togliere** moduli ma non **aggiungerne**. Se il file chiede un modulo non incluso, il runtime parte comunque con i soli moduli del pacchetto e lo segnala nel log e in *Diagnostica*.
+L'edizione è compilata nel binario (variabile `INSSW_EDITION`): nel `plant.yaml` del cliente si possono **togliere** moduli ma non **aggiungerne**. Se il file chiede un modulo non incluso, il runtime parte comunque con i soli moduli del pacchetto e lo segnala nel log e in *Diagnostica*.
 
 La compilazione usa la cartella `target/dist`, separata dalla build di sviluppo.
 
 ## Primo avvio
 
-Il pacchetto non contiene il database: al primo avvio viene creato l'utente `admin` con password `admin`, da cambiare al primo accesso (oppure con la password della variabile `PTWCS_ADMIN_PASSWORD`). Gli altri utenti si creano dal Designer → Progetto → Sicurezza.
+Il pacchetto non contiene il database: al primo avvio viene creato l'utente `admin` con password `admin`, da cambiare al primo accesso (oppure con la password della variabile `INSSW_ADMIN_PASSWORD`). Gli altri utenti si creano dal Designer → Progetto → Sicurezza.

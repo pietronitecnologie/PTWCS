@@ -99,7 +99,7 @@ pub struct Imported {
 /// sicurezza restano quelli attuali (chi importa senza `users.manage` non può cambiarli).
 pub async fn import(app: &AppState, mut b: Bundle, keep_security: bool, user: &str, reason: &str) -> Result<Imported> {
     if b.format != FORMAT {
-        bail!("non è un file di progetto PTWCS (formato '{}')", b.format);
+        bail!("non è un file di progetto IN-SSW (formato '{}')", b.format);
     }
     if b.version > VERSION {
         bail!("file di progetto della versione {} (questo server legge fino alla {VERSION}): aggiorna il server", b.version);

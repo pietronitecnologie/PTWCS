@@ -339,7 +339,7 @@ Il PLC non deve leggere i sensori direttamente da `%I`, ma da un'immagine degli 
 
 | Blocco | Contenuto |
 |---|---|
-| DB **`SimIO`** (accesso ottimizzato disattivato) | `Active`, `Heartbeat` e gli ingressi simulati `Sim.*`, scritti da PTWCS |
+| DB **`SimIO`** (accesso ottimizzato disattivato) | `Active`, `Heartbeat` e gli ingressi simulati `Sim.*`, scritti da IN-SSW |
 | DB **`In`** | l'immagine degli ingressi usata dal programma |
 | **`FB_SimIO`** | copia in `In` gli ingressi simulati se la simulazione è abilitata e attiva e l'heartbeat è vivo, altrimenti gli ingressi reali |
 
@@ -349,7 +349,7 @@ Passi:
 3. Chiama `FB_SimIO` all'inizio di OB1 e usa `"In".V.*` al posto degli ingressi.
 4. Nella CPU abilita **Consenti accesso PUT/GET**.
 5. Avvia **PLCSIM Advanced** con l'interfaccia di rete virtuale e carica il programma.
-6. In PTWCS crea un driver `s7` verso l'indirizzo della CPU virtuale e i tag sugli indirizzi del DB:
+6. In IN-SSW crea un driver `s7` verso l'indirizzo della CPU virtuale e i tag sugli indirizzi del DB:
    - attivo `DB…DBX0.0`;
    - heartbeat `DB…DBW2`;
    - fotocellule `DB…DBX4.x`;
@@ -361,7 +361,7 @@ Passi:
 
 Sicurezza:
 - su un PLC di produzione lascia **`SimEnable = FALSE`**: gli ingressi simulati vengono ignorati anche se qualcuno scrive il DB;
-- se PTWCS si ferma, il **watchdog** (2 s senza heartbeat) riporta il programma sugli ingressi reali.
+- se IN-SSW si ferma, il **watchdog** (2 s senza heartbeat) riporta il programma sugli ingressi reali.
 
 Lo stesso schema funziona con un **PLC reale in collaudo** (driver S7 verso la CPU): il fattore tempo deve restare ×1.
 
@@ -369,7 +369,7 @@ Lo stesso schema funziona con un **PLC reale in collaudo** (driver S7 verso la C
 
 Con PLCSIM Advanced si può fare a meno del DB `SimIO`: il **ponte** `plc/plcsim-bridge` (programma Windows in C#) scrive direttamente l'immagine di processo della CPU virtuale. Il programma PLC resta identico a quello di produzione.
 
-| Driver `modbus` di PTWCS verso il ponte | CPU virtuale |
+| Driver `modbus` di IN-SSW verso il ponte | CPU virtuale |
 |---|---|
 | `coil:N` | `%I (N/8).(N%8)`: sensori bool scritti dalla fisica |
 | `di:N` | `%Q (N/8).(N%8)`: attuatori bool del PLC |

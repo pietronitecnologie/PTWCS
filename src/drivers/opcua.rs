@@ -89,7 +89,7 @@ impl Driver for OpcUaDriver {
     async fn connect(&mut self) -> Result<()> {
         self.disconnect().await;
         let mut client = ClientBuilder::new()
-            .application_name("WCS-SCADA")
+            .application_name("IN-SSW")
             .application_uri("urn:wcs-scada")
             .product_uri("urn:wcs-scada")
             .trust_server_certs(true)

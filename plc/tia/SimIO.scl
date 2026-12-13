@@ -1,20 +1,20 @@
 // =====================================================================================
-// PTWCS – Layer fisico: ingressi simulati per S7-1500 / PLCSIM Advanced (TIA Portal)
+// IN-SSW – Layer fisico: ingressi simulati per S7-1500 / PLCSIM Advanced (TIA Portal)
 //
 // Idea: il programma PLC non legge direttamente gli ingressi %I ma l'immagine "In"
-// prodotta da questo blocco. Con la simulazione attiva (PTWCS scrive SimIO.Active e
+// prodotta da questo blocco. Con la simulazione attiva (IN-SSW scrive SimIO.Active e
 // incrementa SimIO.Heartbeat ogni 0,5 s) "In" prende i valori dal DB SimIO, scritti
-// dal layer fisico di PTWCS; altrimenti, o se il watchdog scade, prende gli ingressi
+// dal layer fisico di IN-SSW; altrimenti, o se il watchdog scade, prende gli ingressi
 // reali. Il resto del programma è identico in collaudo virtuale e in produzione.
 //
 // Uso:
 //  1. Importare questo file (Origini esterne → Genera blocchi dall'origine).
-//  2. DB "SimIO": accesso ottimizzato DISATTIVATO (PTWCS lo legge/scrive con indirizzi
+//  2. DB "SimIO": accesso ottimizzato DISATTIVATO (IN-SSW lo legge/scrive con indirizzi
 //     assoluti DBX/DBW/DBB via S7). CPU: "Consenti accesso PUT/GET" attivo.
 //  3. Adattare i campi di "SimIO_Inputs" agli ingressi della macchina (stesso ordine
 //     in "SimIO".Sim e nella chiamata a FB_SimIO con gli ingressi reali).
 //  4. Chiamare FB_SimIO all'inizio di OB1 e usare "In".* al posto di %I nel programma.
-//  5. In PTWCS: tag sul driver S7 del PLC (indirizzi qui sotto), Designer → ⚛ Fisica →
+//  5. In IN-SSW: tag sul driver S7 del PLC (indirizzi qui sotto), Designer → ⚛ Fisica →
 //     driver simulabili = driver del PLCSIM, heartbeat = SimIO.Heartbeat, attivo = SimIO.Active.
 //
 // Sicurezza: su un PLC di produzione lasciare SimEnable = FALSE (costante o parametro di
@@ -49,8 +49,8 @@ DATA_BLOCK "SimIO"
 VERSION : 0.1
 NON_RETAIN
    STRUCT
-      Active : Bool;       // scritto da PTWCS: simulazione in corso
-      Heartbeat : Int;     // incrementato da PTWCS ogni 0,5 s
+      Active : Bool;       // scritto da IN-SSW: simulazione in corso
+      Heartbeat : Int;     // incrementato da IN-SSW ogni 0,5 s
       Sim : "SimIO_Inputs";  // ingressi scritti dal layer fisico
    END_STRUCT;
 BEGIN

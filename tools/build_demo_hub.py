@@ -18,7 +18,7 @@ Genera:
 
 Uso (server avviato):  python3 tools/build_demo_hub.py [http://127.0.0.1:8080]
 Poi riavviare plc_hub:  cargo run --release --bin plc_hub
-Con la sicurezza attiva servono PTWCS_USER / PTWCS_PASSWORD (progettista o admin).
+Con la sicurezza attiva servono INSSW_USER / INSSW_PASSWORD (progettista o admin).
 """
 import json
 import math
@@ -43,12 +43,12 @@ def call(m, u, b=None):
     except urllib.error.HTTPError as e:
         raise SystemExit(f"{m} {u}: {e.code} {e.read().decode()[:800]}")
     except urllib.error.URLError as e:
-        raise SystemExit(f"server PTWCS non raggiungibile su {BASE} ({e.reason}): avvialo con  cargo run --release -- config/plant.yaml")
+        raise SystemExit(f"server IN-SSW non raggiungibile su {BASE} ({e.reason}): avvialo con  cargo run --release -- config/plant.yaml")
 
 
 me = call("GET", "/api/auth/me")
 if me["enabled"] and not me.get("all"):
-    call("POST", "/api/auth/login", {"username": os.environ.get("PTWCS_USER", "admin"), "password": os.environ.get("PTWCS_PASSWORD", "")})
+    call("POST", "/api/auth/login", {"username": os.environ.get("INSSW_USER", os.environ.get("PTWCS_USER", "admin")), "password": os.environ.get("INSSW_PASSWORD", os.environ.get("PTWCS_PASSWORD", ""))})
 
 
 def upsert(lst, item, key="name"):

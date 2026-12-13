@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Crea un pacchetto di distribuzione del runtime PTWCS per un'edizione.
+# Crea un pacchetto di distribuzione del runtime IN-SSW per un'edizione.
 #
 #   tools/dist.sh <edizione> [--demo] [--client] [--out DIR]
 #
@@ -11,9 +11,9 @@
 #   scada-wcs  Tag + SCADA + WCS
 #   full       tutto
 #
-# L'edizione è fissata nel binario (PTWCS_EDITION): il plant.yaml del cliente può solo
+# L'edizione è fissata nel binario (INSSW_EDITION): il plant.yaml del cliente può solo
 # ridurre i moduli. --demo include l'impianto demo (config/ del repository) al posto
-# del modello vuoto; --client aggiunge il client desktop PTWCS Client.
+# del modello vuoto; --client aggiunge il client desktop IN-SSW Client.
 set -euo pipefail
 
 usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
@@ -39,12 +39,12 @@ cd "$ROOT"
 VER=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 OS=$(uname -s | tr '[:upper:]' '[:lower:]'); ARCH=$(uname -m)
 EXE=""; case "$OS" in mingw*|msys*|cygwin*) OS=windows; EXE=.exe ;; esac
-NAME="ptwcs-$ED-$VER-$OS-$ARCH"
+NAME="in-ssw-$ED-$VER-$OS-$ARCH"
 PKG="$OUT/$NAME"
 TARGET="$ROOT/target/dist"   # cartella separata: non tocca la build di sviluppo
 
 echo "▶ compilazione edizione $ED"
-PTWCS_EDITION="$ED" CARGO_TARGET_DIR="$TARGET" cargo build --release --bin wcs_scada
+INSSW_EDITION="$ED" CARGO_TARGET_DIR="$TARGET" cargo build --release --bin wcs_scada
 if [ $CLIENT = 1 ]; then
   CARGO_TARGET_DIR="$TARGET" cargo build --release -p ptwcs-client
 fi
@@ -68,7 +68,7 @@ if [ $DEMO = 1 ]; then
 else
   mkdir -p "$PKG/config/views" "$PKG/config/symbols" "$PKG/config/rules" "$PKG/scripts"
   cat > "$PKG/config/plant.yaml" <<EOF
-# PTWCS – file di impianto. Il progetto (tag, UDT, aree, allarmi…) è in project.yaml
+# IN-SSW – file di impianto. Il progetto (tag, UDT, aree, allarmi…) è in project.yaml
 # e si modifica dal Designer: http://<server>:8080/designer.html
 edition: $ED               # moduli attivi; il pacchetto ($ED) non può essere ampliato
 
@@ -78,7 +78,7 @@ plant:
 
 server:
   bind: 0.0.0.0:8080
-  database: ptwcs.db
+  database: inssw.db
   web_root: ../web
   library_dir: ../stdlib
   views_dir: views
@@ -96,7 +96,7 @@ project_file: project.yaml
 rules_dir: rules
 EOF
   cat > "$PKG/config/project.yaml" <<'EOF'
-# Progetto PTWCS – gestito dal Designer.
+# Progetto IN-SSW – gestito dal Designer.
 drivers:
 - name: INTERNO
   description: Variabili interne (setpoint, modalità…)
@@ -122,7 +122,7 @@ LABEL=$(case "$ED" in tag) echo "Tag";; scada) echo "Tag + SCADA";; wcs) echo "T
 
 cat > "$PKG/avvia.sh" <<'EOF'
 #!/usr/bin/env bash
-# Avvia il runtime PTWCS con la configurazione di questa cartella.
+# Avvia il runtime IN-SSW con la configurazione di questa cartella.
 cd "$(dirname "$0")/config" && exec ../bin/wcs_scada plant.yaml "$@"
 EOF
 chmod +x "$PKG/avvia.sh"
@@ -131,16 +131,16 @@ cat > "$PKG/avvia.cmd" <<'EOF'
 cd /d "%~dp0config"
 "..\bin\wcs_scada.exe" plant.yaml
 EOF
-cat > "$PKG/ptwcs.service" <<EOF
-# Servizio systemd: copia la cartella in /opt/ptwcs, poi
-#   sudo cp /opt/ptwcs/ptwcs.service /etc/systemd/system/ && sudo systemctl enable --now ptwcs
+cat > "$PKG/in-ssw.service" <<EOF
+# Servizio systemd: copia la cartella in /opt/in-ssw, poi
+#   sudo cp /opt/in-ssw/in-ssw.service /etc/systemd/system/ && sudo systemctl enable --now in-ssw
 [Unit]
-Description=PTWCS runtime ($LABEL)
+Description=IN-SSW runtime ($LABEL)
 After=network-online.target
 
 [Service]
-WorkingDirectory=/opt/ptwcs/config
-ExecStart=/opt/ptwcs/bin/wcs_scada plant.yaml
+WorkingDirectory=/opt/in-ssw/config
+ExecStart=/opt/in-ssw/bin/wcs_scada plant.yaml
 Restart=always
 RestartSec=3
 Environment=RUST_LOG=info
@@ -149,7 +149,7 @@ Environment=RUST_LOG=info
 WantedBy=multi-user.target
 EOF
 cat > "$PKG/LEGGIMI.txt" <<EOF
-PTWCS $VER – edizione $LABEL ($ED)
+IN-SSW $VER – edizione $LABEL ($ED)
 =================================================
 
 Avvio:     ./avvia.sh   (Windows: avvia.cmd)
@@ -175,7 +175,7 @@ togliere moduli ma non aggiungerne. Le funzioni escluse non compaiono né nel
 runtime né nel Designer e le relative API rispondono 404.
 
 Primo accesso: utente admin, password admin (cambio obbligatorio), oppure la
-password indicata nella variabile PTWCS_ADMIN_PASSWORD al primo avvio.
+password indicata nella variabile INSSW_ADMIN_PASSWORD al primo avvio.
 EOF
 
 mkdir -p "$OUT"

@@ -1,8 +1,8 @@
-# Ponte PTWCS ↔ PLCSIM Advanced
+# Ponte IN-SSW ↔ PLCSIM Advanced
 
-Server Modbus TCP che espone l'**immagine di processo** di un'istanza PLCSIM Advanced. Il layer fisico di PTWCS scrive gli ingressi `%I` e legge le uscite `%Q` direttamente. Il programma PLC resta **identico a quello di produzione**: non servono il DB `SimIO` né `FB_SimIO`.
+Server Modbus TCP che espone l'**immagine di processo** di un'istanza PLCSIM Advanced. Il layer fisico di IN-SSW scrive gli ingressi `%I` e legge le uscite `%Q` direttamente. Il programma PLC resta **identico a quello di produzione**: non servono il DB `SimIO` né `FB_SimIO`.
 
-| Modbus (driver `modbus` di PTWCS) | PLCSIM Advanced | Uso tipico |
+| Modbus (driver `modbus` di IN-SSW) | PLCSIM Advanced | Uso tipico |
 |---|---|---|
 | `coil:N` (lettura/scrittura) | `%I (N/8).(N%8)` | sensori bool: fotocellule, finecorsa |
 | `di:N` (lettura) | `%Q (N/8).(N%8)` | attuatori bool: marcia, valvole |
@@ -30,7 +30,7 @@ dotnet build -c Release -p:PlcsimApiDir="C:\Program Files (x86)\Common Files\Sie
 
 Adatta `PlcsimApiDir` alla cartella della versione installata (contiene `Siemens.Simatic.Simulation.Runtime.Api.x64.dll`).
 
-> Il progetto è stato scritto sull'API pubblica di PLCSIM Advanced ma **non è stato compilato nell'ambiente di sviluppo di PTWCS**, perché lì non ci sono Windows né PLCSIM. Alla prima compilazione verifica i nomi delle chiamate con la versione installata. I punti da controllare sono:
+> Il progetto è stato scritto sull'API pubblica di PLCSIM Advanced ma **non è stato compilato nell'ambiente di sviluppo di IN-SSW**, perché lì non ci sono Windows né PLCSIM. Alla prima compilazione verifica i nomi delle chiamate con la versione installata. I punti da controllare sono:
 > - `SimulationRuntimeManager.CreateInterface`;
 > - `IInstance.InputArea` e `OutputArea`, con `ReadBit`, `WriteBit`, `ReadByte`, `WriteByte`;
 > - `ScaleFactor`, `OperatingState`, `PowerOn`, `Run`, `Stop`.
@@ -43,7 +43,7 @@ Adatta `PlcsimApiDir` alla cartella della versione installata (contiene `Siemens
    PlcsimBridge.exe bridge.json
    ```
    Se l'istanza è spenta il ponte la accende e la mette in RUN (`powerOnAndRun`). Se cade, si ricollega.
-3. In PTWCS (`plant.yaml`) aggiungi un driver `modbus` verso il PC con il ponte, per esempio `PLCSIM_IO`, porta 5030. Crea i tag dei sensori e degli attuatori con gli indirizzi della tabella sopra, segnando `writable: true` sui sensori.
+3. In IN-SSW (`plant.yaml`) aggiungi un driver `modbus` verso il PC con il ponte, per esempio `PLCSIM_IO`, porta 5030. Crea i tag dei sensori e degli attuatori con gli indirizzi della tabella sopra, segnando `writable: true` sui sensori.
 4. Nel Designer, workspace **⚛ Fisica**:
    - spunta `PLCSIM_IO` tra i **driver simulabili**;
    - imposta **Tag fattore tempo** a un tag `hr:60000` (es. `PLCSIM.Scale`, `u16`, scrivibile). Così, cambiando il fattore tempo della simulazione, anche il PLC virtuale accelera o rallenta.

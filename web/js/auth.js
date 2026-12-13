@@ -32,7 +32,7 @@ function overlay(html) {
   return o;
 }
 
-function plantName() { return document.title || 'PTWCS'; }
+function plantName() { return document.title || 'IN-SSW'; }
 
 /** Schermata di login (blocca la pagina finché il login non riesce). */
 export function showLogin(message = '') {

@@ -1,6 +1,6 @@
-# PTWCS Client
+# IN-SSW Client
 
-Applicazione desktop per usare **runtime** e **Designer** di PTWCS in finestre proprie, senza browser: una sola applicazione per tutte le postazioni (operatore, manutenzione, progettazione).
+Applicazione desktop per usare **runtime** e **Designer** di IN-SSW in finestre proprie, senza browser: una sola applicazione per tutte le postazioni (operatore, manutenzione, progettazione).
 
 | Funzione | Dettaglio |
 |---|---|
@@ -74,7 +74,7 @@ Per averlo nel menu delle applicazioni:
 
 ```
 sudo install target/release/ptwcs-client /usr/local/bin/
-install -Dm644 client/ptwcs-client.desktop ~/.local/share/applications/ptwcs-client.desktop
+install -Dm644 client/in-ssw-client.desktop ~/.local/share/applications/in-ssw-client.desktop
 ```
 
 **Windows**: con Rust installato basta compilare. In release il programma parte senza finestra di console.

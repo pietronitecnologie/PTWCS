@@ -2,9 +2,9 @@
 
 Il runtime è l'interfaccia operatore: si apre con `http://<server>:8080/`.
 
-## PTWCS Client
+## IN-SSW Client
 
-Oltre che dal browser, runtime e Designer si aprono con il **PTWCS Client**, un'applicazione desktop per Windows, Linux e macOS:
+Oltre che dal browser, runtime e Designer si aprono con il **IN-SSW Client**, un'applicazione desktop per Windows, Linux e macOS:
 
 | Funzione | Dettaglio |
 |---|---|

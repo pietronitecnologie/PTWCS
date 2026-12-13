@@ -64,7 +64,7 @@ pub fn to_text(lib: &TagLibrary) -> Result<String> {
     l.version = 1;
     let body = serde_yaml::to_string(&l)?;
     Ok(format!(
-        "# Libreria tag PTWCS{}: {} tipi UDT, {} istanze, {} tag\n# Modificabile con un editor di testo e reimportabile dal Designer (Tag e UDT).\n{body}",
+        "# Libreria tag IN-SSW{}: {} tipi UDT, {} istanze, {} tag\n# Modificabile con un editor di testo e reimportabile dal Designer (Tag e UDT).\n{body}",
         if l.name.is_empty() { String::new() } else { format!(" \"{}\"", l.name) },
         l.udt_types.len(),
         l.udt_instances.len(),
@@ -195,7 +195,7 @@ tags:
         assert_eq!(l.udt_types[0].members.len(), 2);
         assert_eq!(l.udt_instances[0].udt, "Motore");
         let text = to_text(&l).unwrap();
-        assert!(text.starts_with("# Libreria tag PTWCS \"Prova\""), "{text}");
+        assert!(text.starts_with("# Libreria tag IN-SSW \"Prova\""), "{text}");
         let back = parse(&text).unwrap();
         assert_eq!(back.udt_types[0].members[1].unit, "m/s");
         assert_eq!(back.tags.len(), 1);

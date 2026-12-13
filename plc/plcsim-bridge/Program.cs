@@ -1,7 +1,7 @@
-// PTWCS – Ponte PLCSIM Advanced
+// IN-SSW – Ponte PLCSIM Advanced
 //
 // Espone l'immagine di processo di un'istanza PLCSIM Advanced come server Modbus TCP, così il
-// layer fisico di PTWCS (driver modbus) scrive DIRETTAMENTE gli ingressi %I e legge le uscite %Q:
+// layer fisico di IN-SSW (driver modbus) scrive DIRETTAMENTE gli ingressi %I e legge le uscite %Q:
 // il programma PLC resta identico a quello di produzione (nessun DB "SimIO" da aggiungere).
 //
 //   Modbus                     PLCSIM Advanced
@@ -13,7 +13,7 @@
 //   holding 60001 (r)          stato operativo (0 sconosciuto, 1 off, 2 stop, 3 avvio, 4 run, 9 errore)
 //   holding 60002 (w)          1 = RUN, 0 = STOP
 //
-// Con la sincronizzazione del tempo (holding 60000 scritto da PTWCS: Designer → ⚛ Fisica →
+// Con la sincronizzazione del tempo (holding 60000 scritto da IN-SSW: Designer → ⚛ Fisica →
 // "Tag fattore tempo") il PLC virtuale e la fisica accelerano o rallentano insieme.
 //
 // Uso:  PlcsimBridge.exe [bridge.json]

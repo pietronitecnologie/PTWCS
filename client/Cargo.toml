@@ -2,7 +2,7 @@
 name = "ptwcs-client"
 version = "0.1.0"
 edition = "2024"
-description = "PTWCS Client: launcher e finestre native per runtime e Designer"
+description = "IN-SSW Client: launcher e finestre native per runtime e Designer"
 
 [[bin]]
 name = "ptwcs-client"
